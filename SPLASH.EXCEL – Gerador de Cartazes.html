@@ -1,0 +1,3380 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SPLASH.EXCEL - Gerador de Cartazes</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+<style>
+  html{height:100%;overflow:hidden;scrollbar-gutter:stable}
+  html,body{height:100%}
+  body{font-family:Arial,sans-serif;margin:0 auto;color:#222;overflow:hidden;display:flex;flex-direction:column;box-sizing:border-box;padding:8px 16px;max-width:1100px;height:100vh}
+  header{position:relative;display:flex;align-items:center;min-height:36px;flex-shrink:0;background:#e5e7eb;border-radius:10px;padding:0 10px 0 14px}
+  .marca{font-family:"Arial Black",Arial,sans-serif;font-size:18px;font-weight:900;letter-spacing:2px;color:#374151;white-space:nowrap}
+  .marca span{color:#1d4ed8}
+  #btn-config{position:relative;margin-left:auto;background:none;color:#374151;border:none;font-size:18px;font-weight:bold;padding:2px 8px;border-radius:8px;line-height:1}
+  #btn-config:hover{background:#d1d5db}
+  .tratar-sel{font-size:11px;max-width:150px;margin-top:2px}
+  .lote-info{font-size:12px;font-weight:bold;margin-right:auto}
+  .tbl input.sel-lote{width:16px;height:16px}
+  .filtro-visao{margin:6px 0;font-size:12px}
+  .filtro-visao select{font-size:12px;padding:3px 6px}
+  .abas-visao{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}
+  .aba-visao{border:1px solid #1d4ed8;background:#fff;color:#1d4ed8;border-radius:999px;padding:4px 12px;font-size:12px;cursor:pointer}
+  .aba-visao.ativa{background:#1d4ed8;color:#fff}
+  .marca-dagua{display:flex;align-items:center;justify-content:center;min-height:300px;font-size:28px;font-weight:bold;color:#d1d5db;text-align:center;user-select:none}
+  #btn-config.alerta::after{content:"";position:absolute;top:3px;right:4px;width:7px;height:7px;border-radius:50%;background:#f59e0b}
+  #caixa-testeiras{display:none;position:absolute;top:calc(100% + 6px);right:0;z-index:50;width:300px;font-size:12px;background:#fff;border:1px solid #bfdbfe;border-radius:10px;padding:16px;box-shadow:0 2px 8px rgba(0,0,0,.12);box-sizing:border-box}
+  #caixa-testeiras.visivel{display:block}
+  #caixa-testeiras.alerta{background:#fff7ed;border-color:#f59e0b}
+  #caixa-testeiras h2{font-size:13px;margin:0 0 6px 0}
+  #lista-testeiras{font-size:12px;line-height:1.6;margin:4px 0}
+  #gerenciar-temas{margin-top:14px;padding-top:14px;border-top:1px solid #e5e7eb}
+  #gerenciar-temas h2{font-size:13px;margin:0 0 4px 0}
+  #gerenciar-temas .sub-temas{margin:14px 0 4px 0;font-size:11px;color:#6b7280;text-transform:uppercase}
+  .linha-tema{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:8px 0;padding:0 2px}
+  .linha-tema span{font-size:12px;color:#111827}
+  .linha-tema.oculto span{color:#6b7280;text-decoration:line-through}
+  .linha-tema button{padding:4px 8px;font-size:12px}
+  .novo-tema{display:flex;gap:6px;margin:6px 0 4px 0}
+  .grupo-bandeira{border:1px solid #e5e7eb;border-radius:6px;margin:10px 0;background:#fff}
+  .grupo-bandeira summary{cursor:pointer;padding:10px 12px;font-weight:bold;font-size:12px;color:#1e3a8a;text-transform:uppercase}
+  .grupo-bandeira .qtd-grupo{font-weight:normal;color:#6b7280;text-transform:none}
+  .grupo-bandeira .itens-grupo{padding:4px 12px 12px 12px}
+  .novo-tema-campo{display:flex;flex-direction:column;gap:16px}
+  .novo-tema-campo label{display:flex;flex-direction:column;gap:4px;font-size:13px}
+  .novo-tema-campo input,.novo-tema-campo select{padding:7px;font-size:14px;border:1px solid #d1d5db;border-radius:6px}
+  .campanha-linha{display:flex;gap:24px;align-items:flex-start;flex-wrap:wrap;margin-top:16px}
+  .campanha-linha .bandeiras-campanha{flex:0 0 240px;max-width:100%}
+  .campanha-linha .previa-tema{flex:1 1 240px;margin-top:0;min-width:0;padding:12px 14px;line-height:1.7}
+  .bandeiras-campanha{display:flex;flex-direction:column;gap:10px}
+  .rotulo-bandeiras{font-size:13px;margin-bottom:2px}
+  #m-bandeiras-det{border:1px solid #d1d5db;border-radius:6px;padding:10px 12px}
+  #m-bandeiras-det summary{cursor:pointer;font-size:14px;list-style-position:inside}
+  #m-bandeiras-det summary input{margin:0 8px 0 0;width:16px;height:16px;vertical-align:middle}
+  .bandeiras-lista{display:flex;flex-direction:column;gap:10px;padding:10px 0 4px 24px;font-size:14px}
+  .bandeiras-lista label{display:flex;align-items:center;gap:8px}
+  /* Nova campanha: caixa mais larga e com margem interna */
+  #campanha-caixa{width:min(620px,94vw);height:auto}
+  #campanha-corpo{padding:20px 24px}
+  #campanha-rodape{padding:12px 20px}
+  #campanha-corpo .novo-tema-campo label{font-size:14px}
+  @media (max-width:700px){ #campanha-corpo{padding:16px 16px} #campanha-rodape{padding:10px 16px} }
+  .previa-tema{font-size:12px;color:#374151;background:#f9fafb;border-radius:6px;padding:10px 12px;margin-top:12px;line-height:1.6;word-break:break-all}
+  .novo-tema input{flex:1;min-width:0;font-size:12px;padding:5px 7px;border:1px solid #d1d5db;border-radius:6px;box-sizing:border-box}
+  .novo-tema button{padding:5px 10px;font-size:12px}
+
+  .linha-nome{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:3px 0}
+  .linha-nome span{word-break:break-all}
+  .linha-nome button{padding:3px 7px;font-size:11px;flex-shrink:0}
+  #resumo-testeiras{display:flex;align-items:center;gap:8px;color:#6b7280;font-size:12px}
+  #resumo-testeiras p{margin:0}
+  .principal{flex:1;min-height:0;display:grid;grid-template-columns:230px 1fr;gap:16px;margin-top:4px}
+
+  .controles{display:flex;flex-direction:column;gap:10px;overflow:visible}
+  .campo{display:flex;flex-direction:column;gap:4px;min-width:0}
+  .rotulo{font-weight:bold;font-size:13px;color:#222;line-height:16px;height:16px}
+  .caixa-wrap{position:relative;width:100%}
+  .caixa{height:34px;box-sizing:border-box;width:100%;background:#fff;color:#222;border:1px solid #cbd5e1;border-radius:8px;padding:0 8px;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:bold;cursor:pointer;user-select:none;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+  .caixa.vazia{color:#6b7280;font-weight:normal}
+  .caixa.desativada{background:#f3f4f6;color:#9ca3af;cursor:not-allowed}
+  #caixa-planilha.arrastando{background:#eff6ff;border-color:#93c5fd}
+  #caixa-planilha.aceita{background:#15803d;color:#fff;border-color:#15803d}
+  #caixa-planilha.recusada{background:#b91c1c;color:#fff;border-color:#b91c1c}
+  #nome-planilha{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #menu-planilha{display:none;position:absolute;top:100%;left:0;right:0;z-index:40;margin-top:2px;background:#fff;border:1px solid #9ca3af;box-shadow:0 4px 12px rgba(0,0,0,.18);padding:4px 0;box-sizing:border-box}
+  #menu-planilha.aberto{display:block}
+  #menu-atual{padding:6px 10px;background:#f3f4f6;border-bottom:1px solid #e5e7eb;margin-bottom:4px}
+  #menu-atual-titulo{display:block;font-size:11px;color:#6b7280;font-weight:normal;margin-bottom:2px}
+  #menu-nome{font-size:13px;font-weight:bold;color:#222;word-break:break-all;line-height:1.3}
+  .item-menu{display:block;width:100%;text-align:left;background:#fff;color:#222;border:none;border-radius:0;padding:8px 10px;font-size:13px;font-weight:normal;cursor:pointer;box-sizing:border-box}
+  .item-menu:hover{background:#dbeafe;color:#1e3a8a}
+  .item-menu.perigo:hover{background:#fee2e2;color:#7f1d1d}
+
+  #aviso-pend{display:none;margin-top:6px;flex-shrink:0}
+  #aviso-pend.visivel{display:flex}
+  #aviso-pend-box{display:inline-flex;align-items:center;height:32px;max-width:100%;background:#b45309;color:#fff;border-radius:999px;cursor:pointer;overflow:hidden;box-shadow:0 2px 8px rgba(0,0,0,.18);font-weight:bold;font-size:13px;white-space:nowrap}
+  #aviso-pend-box:hover{background:#92400e}
+  #aviso-ico{padding:0 12px;font-size:15px;line-height:32px}
+  #aviso-txt{max-width:0;opacity:0;overflow:hidden;transition:max-width .6s ease,opacity .45s ease,padding .6s ease;padding-right:0}
+  #aviso-pend.expandido #aviso-txt{max-width:520px;opacity:1;padding-right:14px}
+
+  .overlay-modal{position:fixed;inset:0;background:rgba(15,23,42,.45);display:none;align-items:center;justify-content:center;z-index:65000}
+  .overlay-modal.visivel{display:flex}
+  .modal{background:#fff;border-radius:12px;width:300px;max-width:94vw;height:380px;max-height:86vh;display:flex;flex-direction:column;box-shadow:0 8px 24px rgba(0,0,0,.25);overflow:hidden}
+  .modal.larga{width:560px;height:auto;max-height:86vh}
+  .modal.xl{width:min(980px,94vw);height:min(82vh,640px)}
+  .modal.auto{height:auto}
+  .modal-topo{display:flex;align-items:center;justify-content:space-between;padding:10px 12px;border-bottom:1px solid #e5e7eb;font-weight:bold;font-size:14px;flex-shrink:0}
+  .modal-x{background:none;border:none;color:#6b7280;font-size:20px;line-height:1;cursor:pointer;padding:2px 6px;margin:0;border-radius:0}
+  .modal-corpo{flex:1;min-height:0;overflow:auto;padding:4px 0}
+  .modal-item{display:block;width:100%;text-align:left;background:#fff;color:#222;border:none;border-radius:0;padding:10px 14px;font-size:14px;font-weight:normal;cursor:pointer;box-sizing:border-box}
+  .modal-item:hover{background:#dbeafe;color:#1e3a8a}
+  .modal-item.selecionado{background:#dbeafe;color:#1e3a8a;font-weight:bold}
+  .dep-item{display:flex;align-items:center;gap:8px;padding:10px 14px;cursor:pointer;font-size:14px;font-weight:normal}
+  .dep-item:hover{background:#dbeafe;color:#1e3a8a}
+  .dep-item input{margin:0;width:16px;height:16px;flex-shrink:0}
+  .dep-qtd{margin-left:auto;color:#6b7280;font-size:13px;font-weight:normal;flex-shrink:0}
+  .modal-rodape{display:none;border-top:1px solid #e5e7eb;padding:8px 10px;gap:6px;align-items:center;justify-content:flex-end;flex-wrap:wrap;flex-shrink:0}
+  .div-nota{padding:8px 14px;background:#f9fafb;border-bottom:1px solid #e5e7eb;font-size:12px;color:#374151;line-height:1.45}
+  .div-item{padding:8px 14px;border-bottom:1px solid #eee;font-size:13px;line-height:1.45}
+  .div-erro{color:#b91c1c;font-weight:bold}
+  .div-alerta{color:#b45309;font-weight:bold}
+  .div-acoes{display:flex;gap:10px;align-items:center;margin-top:6px;flex-wrap:wrap}
+  .div-acoes label{font-size:13px;display:flex;align-items:center;gap:6px}
+  .confirma-box{margin-top:8px;background:#fffbeb;border:1px solid #f59e0b;border-radius:8px;padding:8px 10px;font-size:13px}
+  .tbl-wrap{flex:1;min-height:0;overflow:auto;padding:0 6px}
+  .tbl{border-collapse:collapse;width:100%;font-size:12px}
+  .tbl th,.tbl td{border-bottom:1px solid #e5e7eb;padding:5px 6px;text-align:left;white-space:nowrap}
+  .tbl th{position:sticky;top:0;background:#f3f4f6;z-index:1}
+  .tbl td.centro,.tbl th.centro{text-align:center}
+  .tbl tr.clicavel{cursor:pointer}
+  .tbl tr.clicavel:hover td{filter:brightness(.95)}
+  .tbl input[type=checkbox]{width:16px;height:16px;margin:0;cursor:pointer}
+  .tbl input[type=checkbox]:disabled{cursor:not-allowed}
+  .lin-erro td{color:#b91c1c}
+  .lin-alerta td{color:#b45309}
+  .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px;padding:10px 14px}
+  .form-grid label{display:flex;flex-direction:column;font-size:12px;font-weight:bold;gap:3px}
+  .form-grid input{font-size:13px;padding:5px 7px;border:1px solid #cbd5e1;border-radius:6px}
+  .form-grid .full{grid-column:1/-1}
+  .sit-box{border:1px solid #e5e7eb;border-radius:8px;background:#f9fafb;padding:8px 10px;font-size:12px;color:#374151;line-height:1.45}
+
+  button{font-size:13px;cursor:pointer;background:#1d4ed8;color:#fff;border:none;border-radius:8px;padding:7px 12px}
+  button:disabled{background:#9ca3af;cursor:not-allowed}
+  button.secundario{background:#fff;color:#1d4ed8;border:1px solid #1d4ed8}
+  button.discreto{background:none;color:#6b7280;border:1px solid #d1d5db;padding:2px 8px;font-size:11px;border-radius:999px}
+  .btn-acao{font-family:Arial,sans-serif;font-size:13px;font-weight:bold;cursor:pointer;background:#1d4ed8;color:#fff;border:none;border-radius:8px;padding:0 12px;height:34px;box-sizing:border-box}
+  .btn-acao:disabled{background:#9ca3af;cursor:not-allowed}
+  .btn-acao.secundario{background:#fff;color:#1d4ed8;border:1px solid #1d4ed8}
+  .btn-download-wrap{position:relative;display:inline-block}
+  #area-cartaz{position:relative;min-height:0;display:flex;flex-direction:column;border:1px dashed #cbd5e1;border-radius:12px;background:#fafafa;padding:8px 10px;overflow:hidden}
+  #previa-topo{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:12px;color:#555;flex-shrink:0}
+  #aviso-testeira{color:#b91c1c;font-weight:bold}
+  #btn-editar{background:#fff;color:#1d4ed8;border:1px solid #1d4ed8;border-radius:999px;padding:0;width:26px;height:26px;font-size:13px;line-height:24px;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;margin-left:6px}
+  #btn-editar:disabled{background:#f3f4f6;color:#9ca3af;border-color:#d1d5db}
+  #btn-editar:hover:not(:disabled){background:#dbeafe}
+  #btn-folha-teste{margin-left:auto;flex-shrink:0}
+  #previa-nav{display:none;justify-content:center;align-items:center;gap:56px;margin-top:6px;flex-shrink:0}
+  #previa-nav.visivel{display:flex}
+  .seta-previa{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;padding:0;margin:0;border-radius:8px;background:none;color:#231f20;border:none;box-shadow:none;cursor:pointer;transition:background .15s}
+  .seta-previa:hover:not(:disabled){background:#e5e7eb}
+  .seta-previa:disabled{color:#c4c4c4;cursor:default;background:none}
+  .seta-previa svg{display:block}
+  .folha-previa .cartao[data-linha]{cursor:pointer}
+  .previa-numero{font-size:14px;font-weight:bold;color:#231f20;min-width:64px;text-align:center}
+  #previa-wrap{flex:1;min-height:0;display:flex;justify-content:center;align-items:flex-start;overflow:hidden;margin-top:6px}
+  #previa-escala{position:relative;flex-shrink:0}
+  .folha-previa{position:relative;overflow:hidden;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.15);flex-shrink:0}
+  .folha-previa > section{position:absolute;top:0;left:0;transform-origin:0 0}
+  /* Computador: a prévia mostra várias folhas em coluna e rola */
+  #previa-wrap.lista{display:block;overflow:auto}
+  #previa-wrap.lista #previa-escala{margin:0 auto}
+  #previa-wrap.lista .folha-previa{margin-bottom:12px}
+  #selecao{display:none;position:absolute;top:40px;left:12px;right:12px;z-index:30;border:1px solid #f59e0b;background:#fffbeb;padding:10px;border-radius:10px}
+  #selecao .linha{display:grid;grid-template-columns:1fr 1fr;gap:8px 14px;margin-top:8px}
+  #selecao label{display:flex;flex-direction:column;font-weight:bold;font-size:13px;gap:3px}
+  #selecao select{width:100%}
+  #rodape{flex-shrink:0;display:flex;flex-direction:column;gap:6px;margin-top:8px}
+  #mensagem{font-size:13px;color:#333}
+  #acoes{display:flex;flex-direction:row;flex-wrap:wrap;align-items:center;gap:8px}
+  #acoes > .btn-acao{width:auto;min-width:170px;height:36px}
+  #acoes .btn-download-wrap{display:inline-block;min-width:170px}
+  #acoes .btn-download-wrap .btn-acao{width:100%;height:36px}
+  #aviso-pdf{flex-basis:100%;color:#b91c1c;font-size:13px;font-weight:bold;margin:0}
+  #erros{max-height:90px;overflow:auto;font-size:12px}
+  .popup{position:fixed;top:16px;right:16px;left:auto;transform:translateY(-16px);z-index:70000;width:max-content;max-width:340px;border-radius:10px;padding:12px 14px;cursor:pointer;font-size:14px;line-height:1.5;box-shadow:0 4px 14px rgba(0,0,0,.16);opacity:0;visibility:hidden;transition:opacity .6s ease,transform .6s ease,visibility .6s ease;pointer-events:none}
+  .popup.visivel{opacity:1;transform:translateY(0);visibility:visible;pointer-events:auto}
+  .popup.azul{background:rgba(219,234,254,.92);border:1px solid rgba(147,197,253,.9);color:#1e3a8a}
+  .popup.verde{background:rgba(220,252,231,.92);border:1px solid rgba(134,239,172,.9);color:#14532d}
+  .popup.vermelho{background:rgba(254,226,226,.92);border:1px solid rgba(252,165,165,.9);color:#7f1d1d}
+  #popup-texto{margin:0}
+  /* Aviso de planilha aceita: mesma animação da mensagem de atenção (ícone que expande para o texto) */
+  #popup-aceite{position:fixed;top:16px;right:16px;z-index:70000;display:inline-flex;align-items:center;height:32px;max-width:calc(100vw - 32px);background:#15803d;color:#fff;border-radius:999px;overflow:hidden;box-shadow:0 2px 8px rgba(0,0,0,.18);font-weight:bold;font-size:13px;white-space:nowrap;opacity:0;visibility:hidden;transition:opacity .45s ease,visibility .45s ease}
+  #popup-aceite.visivel{opacity:1;visibility:visible}
+  #popup-aceite-ico{padding:0 12px;font-size:15px;line-height:32px}
+  #popup-aceite-txt{max-width:0;opacity:0;overflow:hidden;transition:max-width .6s ease,opacity .45s ease,padding .6s ease;padding-right:0}
+  #popup-aceite.expandido #popup-aceite-txt{max-width:520px;opacity:1;padding-right:14px}
+  #overlay-pdf{position:fixed;inset:0;background:rgba(15,23,42,.55);display:none;align-items:center;justify-content:center;z-index:60000}
+  #overlay-pdf.visivel{display:flex}
+  #caixa-pdf{position:relative;background:#fff;border-radius:12px;padding:20px 24px;width:340px;box-shadow:0 8px 24px rgba(0,0,0,.2);font-size:14px}
+  #caixa-pdf-cancelar{position:absolute;top:6px;right:8px;background:none;border:none;color:#6b7280;font-size:20px;line-height:1;cursor:pointer;padding:2px 6px;margin:0;border-radius:0}
+  #caixa-pdf-texto{font-weight:bold;margin-bottom:10px;color:#222;text-align:center;font-size:14px;line-height:1.4}
+  #caixa-pdf-trilho{background:#e5e7eb;border-radius:8px;height:18px;overflow:hidden}
+  #caixa-pdf-barra{background:#1d4ed8;height:100%;width:0%;transition:width .3s}
+  #caixa-pdf-pct{margin-top:10px;text-align:center;font-size:28px;font-weight:800;color:#1d4ed8}
+  #area-pdf-captura{position:fixed;left:0;top:0;z-index:1;background:#fff}
+  #cartao-ver-caixa{position:relative;overflow:hidden;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.15)}
+  #cartao-ver-conteudo{position:absolute;left:0;top:0;transform-origin:0 0}
+
+  .cartao{position:absolute;overflow:hidden;background:#fff;font-family:Montserrat,Arial,sans-serif;color:#000}
+  .cartao .arte{position:absolute;inset:0;background-size:100% 100%;background-repeat:no-repeat;background-position:0 0}
+  .txt{position:absolute;left:3.4%;width:93.2%;text-align:center;text-transform:uppercase;line-height:1.05;overflow:hidden}
+  .grp{position:absolute;display:flex;align-items:baseline;white-space:nowrap;line-height:1;font-weight:800}
+  .num{position:relative;display:inline-block}
+  .rs{position:relative;font-weight:700}
+  .un{position:absolute;font-weight:700;line-height:1;text-transform:uppercase;white-space:nowrap}
+  .cod{position:absolute;text-align:right;line-height:1;white-space:nowrap}
+  .valid{position:absolute;line-height:1;font-weight:700;white-space:nowrap}
+
+  @media (max-width:700px){
+    html{height:auto;overflow:auto}
+    html,body{height:auto}
+    body{height:auto;min-height:100vh;overflow:visible;max-width:none;padding:8px 10px}
+    header{flex-wrap:wrap;padding:8px 10px 8px 12px;min-height:0}
+    #caixa-testeiras{width:calc(100vw - 32px);right:-4px}
+    #caixa-testeiras h2{font-size:14px}
+    #caixa-testeiras button{padding:9px 12px}
+    .principal{grid-template-columns:1fr;gap:12px;margin-top:8px}
+    .controles{display:grid;grid-template-columns:1fr 1fr;gap:10px 8px;overflow:visible}
+    .rotulo{font-size:14px;height:18px;line-height:18px}
+    .caixa,select{height:52px;font-size:15px;border-radius:10px}
+    select{font-size:16px}
+    .modal{width:320px}
+    .modal.larga{width:340px}
+    .modal.xl{width:94vw;height:82vh}
+    .modal-topo{font-size:15px}
+    .modal-item,.dep-item{font-size:15px;padding:12px 14px}
+    .dep-item input{width:18px;height:18px}
+    .div-item,.div-nota{font-size:14px}
+    .confirma-box{font-size:14px}
+    .form-grid{grid-template-columns:1fr}
+    .tbl{font-size:11px}
+    #aviso-pend-box{height:34px;font-size:12px}
+    #menu-planilha{width:auto}
+    #menu-nome{font-size:14px}
+    .item-menu{font-size:15px;padding:12px 12px}
+    button{font-size:15px;padding:11px 14px}
+    button.discreto{font-size:12px;padding:4px 10px}
+    #previa-wrap{flex:none;height:calc((100vw - 48px) * 0.71);margin-top:6px}
+    #previa-topo{flex-wrap:wrap;font-size:12px}
+    #btn-editar{width:34px;height:34px;font-size:16px;line-height:32px}
+    #selecao{position:static;display:none;margin-top:10px;left:auto;right:auto;top:auto}
+    #selecao .linha{grid-template-columns:1fr}
+    #selecao select{font-size:16px;padding:9px 8px}
+    #rodape{margin-top:8px}
+    #mensagem{font-size:14px}
+    #acoes{flex-direction:column;align-items:stretch;flex-wrap:nowrap}
+    #acoes > .btn-acao{width:100%;min-width:0;flex:none;height:40px;font-size:15px}
+    #acoes .btn-download-wrap{display:block;width:100%;min-width:0}
+    #acoes .btn-download-wrap .btn-acao{width:100%;height:40px;font-size:15px}
+    #aviso-pdf{font-size:14px}
+    #erros{max-height:140px;font-size:12px}
+    .popup{left:10px;right:10px;top:10px;max-width:none;width:auto;font-size:14px}
+    #caixa-pdf{width:calc(100vw - 32px);max-width:340px;padding:18px 20px}
+    #caixa-pdf-pct{font-size:26px}
+  }
+</style>
+
+</head>
+<body>
+
+<header>
+  <div class="marca">SPLASH<span>.EXCEL</span></div>
+  <button id="btn-config" class="engrenagem" type="button" title="Configurações">⋮</button>
+  <div id="caixa-testeiras">
+    <h2 id="titulo-cadastro">Artes (H e V)</h2>
+    <div id="lista-testeiras"></div>
+    <div id="gerenciar-temas">
+      <h2>Temas</h2>
+      <div id="lista-temas"></div>
+      <div id="temas-excluidos"></div>
+    </div>
+    <div id="resumo-testeiras" style="display:none">
+      <p id="texto-testeiras"></p>
+      <button id="abrir-cadastro" class="discreto">Novo tema</button>
+    </div>
+    <div id="cadastro-testeiras" style="display:none">
+      <label>Escolha as imagens das artes (PNG) ou um arquivo .zip com todas elas
+        <input type="file" id="cadastrar" multiple>
+      </label>
+      <p style="margin:8px 0 0 0">
+        <button id="apagar" class="secundario">Apagar artes salvas</button>
+        <button id="fechar-cadastro" class="secundario" style="display:none">Fechar</button>
+      </p>
+    </div>
+  </div>
+</header>
+
+<div class="principal">
+  <div class="controles">
+    <div class="campo" id="campo-planilha">
+      <span class="rotulo">1. Planilha</span>
+      <div class="caixa-wrap">
+        <div id="caixa-planilha" class="caixa" title="Clique para adicionar ou ver a planilha"></div>
+        <div id="menu-planilha">
+          <div id="menu-atual">
+            <span id="menu-atual-titulo">Planilha atual</span>
+            <div id="menu-nome"></div>
+          </div>
+          <button id="trocar-planilha" type="button" class="item-menu">Trocar planilha</button>
+          <button id="remover-planilha-btn" type="button" class="item-menu perigo">Remover planilha</button>
+        </div>
+      </div>
+      <input type="file" id="arquivo" accept=".xlsx,image/*" multiple hidden>
+    </div>
+
+    <div class="campo">
+      <span class="rotulo">2. Cluster/Loja</span>
+      <div class="caixa-wrap">
+        <div id="cx-loja" class="caixa"></div>
+        <select id="loja" hidden></select>
+      </div>
+    </div>
+
+    <div class="campo">
+      <span class="rotulo">3. Bandeira</span>
+      <div class="caixa-wrap">
+        <div id="cx-bandeira" class="caixa"></div>
+        <select id="bandeira" hidden></select>
+      </div>
+    </div>
+
+    <div class="campo">
+      <span class="rotulo">4. Tema</span>
+      <div class="caixa-wrap">
+        <div id="cx-tema" class="caixa"></div>
+        <select id="tema" hidden></select>
+      </div>
+    </div>
+
+    <div class="campo">
+      <span class="rotulo">5. Departamento</span>
+      <div class="caixa-wrap">
+        <div id="cx-dep" class="caixa"></div>
+      </div>
+    </div>
+
+    <div class="campo">
+      <span class="rotulo">6. Formato</span>
+      <div class="caixa-wrap">
+        <div id="cx-formato" class="caixa"></div>
+        <select id="formato" hidden></select>
+      </div>
+    </div>
+
+    <div class="campo">
+      <span class="rotulo">7. Validade</span>
+      <div class="caixa-wrap">
+        <div id="cx-validade" class="caixa" title="Clique para editar a validade (opcional)"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="area-cartaz">
+    <div id="previa-topo">
+      <span id="texto-previa">Prévia</span>
+      <span id="aviso-testeira"></span>
+      <button id="btn-folha-teste" type="button" class="discreto" title="Teste: baixar só a folha mostrada na prévia" disabled>PDF folha (teste)</button>
+      <button id="btn-editar" type="button" title="Editar planilha" aria-label="Editar planilha" disabled>✎</button>
+    </div>
+    <div id="previa-wrap">
+      <div id="previa-escala"></div>
+    </div>
+    <div id="previa-nav">
+      <button id="previa-anterior" type="button" class="seta-previa" title="Folha anterior" aria-label="Folha anterior"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M15 5L8 12l7 7" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <span id="previa-pagina" class="previa-numero"></span>
+      <button id="previa-proxima" type="button" class="seta-previa" title="Próxima folha" aria-label="Próxima folha"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    </div>
+    <div id="aviso-pend">
+      <div id="aviso-pend-box" title="Ver itens">
+        <span id="aviso-ico">⚠</span><span id="aviso-txt"></span>
+      </div>
+    </div>
+    <div id="selecao"></div>
+  </div>
+</div>
+
+<div id="overlay-modal" class="overlay-modal">
+  <div id="modal" class="modal" role="dialog" aria-modal="true">
+    <div class="modal-topo">
+      <span id="modal-titulo"></span>
+      <button id="modal-fechar" class="modal-x" type="button" title="Fechar">×</button>
+    </div>
+    <div id="modal-corpo" class="modal-corpo"></div>
+    <div id="modal-rodape" class="modal-rodape"></div>
+  </div>
+</div>
+
+<div id="overlay-edicao" class="overlay-modal" style="z-index:66000">
+  <div class="modal larga" role="dialog" aria-modal="true">
+    <div class="modal-topo">
+      <span id="edicao-titulo"></span>
+      <button id="edicao-fechar" class="modal-x" type="button" title="Fechar">×</button>
+    </div>
+    <div id="edicao-corpo" class="modal-corpo"></div>
+  </div>
+</div>
+
+<div id="overlay-campanha" class="overlay-modal" style="z-index:67000">
+  <div id="campanha-caixa" class="modal auto" role="dialog" aria-modal="true">
+    <div class="modal-topo">
+      <span id="campanha-titulo"></span>
+      <button id="campanha-fechar" class="modal-x" type="button" title="Fechar">×</button>
+    </div>
+    <div id="campanha-corpo" class="modal-corpo"></div>
+    <div id="campanha-rodape" class="modal-rodape"></div>
+  </div>
+</div>
+
+<div id="overlay-cartao" class="overlay-modal">
+  <div class="modal" style="width:auto;height:auto;max-width:94vw">
+    <div class="modal-topo">
+      <span>Visualização do cartão</span>
+      <button id="cartao-ver-fechar" class="modal-x" type="button" title="Fechar">×</button>
+    </div>
+    <div style="padding:12px;display:flex;justify-content:center">
+      <div id="cartao-ver-caixa"><div id="cartao-ver-conteudo"></div></div>
+    </div>
+  </div>
+</div>
+
+<div id="popup" class="popup azul"><p id="popup-texto"></p></div>
+
+<div id="rodape">
+  <div id="mensagem"></div>
+  <div id="acoes"></div>
+  <div id="erros"></div>
+</div>
+
+<div id="overlay-pdf">
+  <div id="caixa-pdf">
+    <button id="caixa-pdf-cancelar" title="Cancelar">×</button>
+    <div id="caixa-pdf-texto">Preparando cartazes...</div>
+    <div id="caixa-pdf-trilho"><div id="caixa-pdf-barra"></div></div>
+    <div id="caixa-pdf-pct">0%</div>
+  </div>
+</div>
+
+<script>
+// ===== CONFIGURAÇÃO =====
+const CONFIG = {
+  bandeiras: ["MIX", "MATEUS", "CAMIÑO", "PRIME"],
+  arteBandeira: { "MIX": "mix", "MATEUS": "mateus", "PRIME": "mateus", "CAMIÑO": "camino" },
+  temas: [
+    { nome: "Família Pet", slug: "familia-pet" },
+    { nome: "Economia de Verdade", slug: "economia-de-verdade" },
+    { nome: "Terça da Fralda", slug: "terca-fralda" },
+    { nome: "Super Oferta", slug: "super-oferta" }
+  ],
+  categoriaExcluida: "CADASTRO DEVOLUCAO",
+  descricaoExcluida: ["SIMILAR"],
+  abreviacoes: [
+    ["EMBALAGEM", "EMB."],
+    ["CONCENTRADO", "CONC."],
+    ["INSTANTÂNEO", "INST."],
+    ["TRADICIONAL", "TRAD."]
+  ],
+  pesoAlertaKg: 1,
+  // Planilha com uma só descrição: palavras de produto e de marca ficam na descrição; o restante vai para a secundária
+  descricaoSeparar: {
+    produto: ["RACAO", "P/CAES", "ACUCAR", "AÇÚCAR", "ACUC", "ELIMINA", "ODORES", "CERVEJA", "PANELA", "PRESSAO"],
+    marca: ["BLANCO", "PEDIGREE", "CLUBBER", "PROCAO", "PROCÃO", "HEINEKEN", "PANELUX", "SKOL", "SPATEN", "BRAHMA", "STELLA ARTOIS", "PRINGLES"]
+  }
+};
+
+// Cores pastel por departamento (exportação em Excel e PDF). Chave = nome sem acento, em maiúsculas.
+const CORES_DEPTO = {
+  "FRIOS": "#DBEAFE",
+  "HORTIFRUTI": "#DCFCE7",
+  "MERCEARIA": "#FEF9C3",
+  "BEBIDAS": "#FFEDD5",
+  "LIMPEZA": "#EDE9FE",
+  "HIGIENE": "#FCE7F3",
+  "CARNES": "#FEE2E2",
+  "ACOUGUE": "#FEE2E2",
+  "PADARIA": "#F5EBDD",
+  "BAZAR": "#E2E8F0",
+  "FLC": "#CCFBF1",
+  "PEIXARIA": "#E0F2FE",
+  "REPOSICAO": "#FEF3C7"
+};
+const PALETA_EXTRA = ["#F3E8FF", "#FEF3C7", "#CFFAFE", "#ECFCCB", "#FFE4E6", "#E0E7FF"];
+const coresExtras = new Map();
+
+// Ordem da planilha exportada. Chave = nome sem acento, em maiúsculas.
+// Início: prioridade alta. Fim: departamentos que vão por último, nesta ordem.
+const PRIORIDADE_INICIO = ["MERCEARIA", "REPOSICAO", "BEBIDAS", "HIGIENE", "LIMPEZA"];
+const PRIORIDADE_FIM = ["FLC", "HORTIFRUTI", "CARNES", "ACOUGUE", "PEIXARIA", "PADARIA"];
+
+const FORMATOS = {
+  A6H: { nome: "A6 horizontal", orient: "landscape", w: 297, h: 210, arte: "h", porFolha: 4 },
+  A4H: { nome: "A4 horizontal", orient: "landscape", w: 297, h: 210, arte: "h", porFolha: 1 },
+  A5V: { nome: "A5 vertical",   orient: "landscape", w: 297, h: 210, arte: "v", porFolha: 2 },
+  A4V: { nome: "A4 vertical",   orient: "portrait",  w: 210, h: 297, arte: "v", porFolha: 1 }
+};
+const CARTAO_DIM = { A6H: [137, 90], A4H: [297, 210], A5V: [148.5, 210], A4V: [210, 297] };
+const FORMATO_PADRAO = "A6H";
+const MM = 3.7795;
+const SEM_LOJA = "__todas__";
+const VALIDADOS_KEY = "splash-validados-v1";
+
+const ESTILO = {
+  h: {
+    max: 0.83,
+    nome:  { top: 25,   h: 15,   fs: 4.55, w: 800 },
+    desc:  { top: 40,   h: 8,    fs: 4.7,  w: 300 },
+    grp:   { right: 12, fs: 21 },
+    rs:    { fs: 0.129, top: 0.45, left: 5 },
+    un:    { fs: 2.36 },
+    cod:   { right: 4.2, top: 93.5, fs: 1.85, w: 400 },
+    valid: { left: 3.4, top: 93.5, fs: 1.85 }
+  },
+  v: {
+    max: 0.8,
+    nome:  { top: 23.5, h: 11,   fs: 5.95, w: 800 },
+    desc:  { top: 35,   h: 6,    fs: 4.76, w: 300 },
+    grp:   { right: 15, fs: 36 },
+    rs:    { fs: 0.171, top: 0.45, left: 5 },
+    un:    { fs: 4.3 },
+    cod:   { right: 3.3, top: 94.5, fs: 1.9, w: 400 },
+    valid: { left: 4.8, top: 92.3, fs: 1.9 }
+  }
+};
+
+// Nomes de cabeçalho conhecidos por campo, em ordem de prioridade.
+const APELIDOS = {
+  seq:        ["SEQPRODUTO", "CODIGO DO PRODUTO", "COD PRODUTO", "CODIGO"],
+  principal:  ["DESCRICAO", "DESCRICAO_CADASTRO"],
+  secundaria: ["DESCRICAO_SECUNDARIA", "DESCRICAO 2"],
+  embalagem:  ["TIPO_EMBALAGEM"],
+  preco:      ["PRECO_PROMOCIONAL", "PRECO PROMOCIONAL"],
+  loja:       ["CLUSTER/LOJA"],
+  categoria:  ["CATEGORIA", "DEPARTAMENTO"]
+};
+// Separa uma descrição única em descrição (produto + marca) e secundária (o restante)
+function separarDescricao(texto) {
+  const prod = new Set(CONFIG.descricaoSeparar.produto.map(chave));
+  const marca = new Set(CONFIG.descricaoSeparar.marca.map(chave));
+  const desc = [], sec = [];
+  texto.split(" ").filter(Boolean).forEach(p => {
+    const k = chave(p);
+    if (prod.has(k) || marca.has(k)) desc.push(p); else sec.push(p);
+  });
+  // Só separa quando achar uma marca e sobrar algo para a secundária
+  if (!desc.some(p => marca.has(chave(p))) || !sec.length) return null;
+  return { principal: desc.join(" "), secundaria: sec.join(" ") };
+}
+// Colunas que NUNCA são preço de venda (preço "de", fidelidade, unitário, quantidades)
+const NAO_PRECO = /REGULAR|FIDELIDADE|UNIDADE|QTD|QUANTIDADE|LIMITE|PACK/;
+
+// Só Código, Descrição e Preço são obrigatórios.
+const CAMPOS = [
+  { id: "seq", nome: "Código do produto", obrig: true },
+  { id: "principal", nome: "Nome do produto", obrig: true },
+  { id: "secundaria", nome: "Nome secundário (medida ou embalagem)", obrig: false },
+  { id: "embalagem", nome: "Embalagem (cada, quilo ou Un)", obrig: false },
+  { id: "preco", nome: "Preço promocional", obrig: true },
+  { id: "loja", nome: "Cluster/Loja", obrig: false },
+  { id: "categoria", nome: "Departamento", obrig: false }
+];
+
+const EXEMPLOS = [1, 2, 3, 4].map(() => ({
+  codigo: "000000", produto: "PRODUTO", descricao: "Exemplo de descrição", unidade: "UN", preco: "0,00"
+}));
+
+// ===== UTILITÁRIOS =====
+const norm = s => String(s ?? "").replace(/\s+/g, " ").trim();
+const chave = s => norm(s).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase();
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const pad = n => String(n).padStart(2, "0");
+const $ = id => document.getElementById(id);
+const nomeExibicao = v => v.charAt(0) + v.slice(1).toLowerCase();
+function msg(html) { $("mensagem").innerHTML = html; }
+
+// Cor de fundo do departamento (hex). Departamentos sem cor fixa recebem uma cor da paleta extra, sempre a mesma.
+function corDepto(categoria) {
+  const k = chave(categoria);
+  if (CORES_DEPTO[k]) return CORES_DEPTO[k];
+  if (!coresExtras.has(k)) coresExtras.set(k, PALETA_EXTRA[coresExtras.size % PALETA_EXTRA.length]);
+  return coresExtras.get(k);
+}
+function hexParaRgb(h) {
+  const n = parseInt(h.slice(1), 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+
+function abreviar(texto) {
+  let t = texto;
+  CONFIG.abreviacoes.forEach(([de, para]) => {
+    const re = new RegExp(`(^|\\s)${de.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?=\\s|$)`, "gi");
+    t = t.replace(re, (m, pre) => pre + para);
+  });
+  return t;
+}
+
+function formatarPreco(n) {
+  const [inteiro, cent] = n.toFixed(2).split(".");
+  return `${inteiro.replace(/\B(?=(\d{3})+(?!\d))/g, ".")},${cent}`;
+}
+
+function lerPreco(v) {
+  if (typeof v === "number") return Math.round(v * 100) / 100;
+  let s = String(v ?? "").replace(/R\$/gi, "").replace(/\s/g, "");
+  if (!s) return NaN;
+  if (s.includes(",") && s.includes(".")) s = s.replace(/\./g, "").replace(",", ".");
+  else if (s.includes(",")) s = s.replace(",", ".");
+  const n = parseFloat(s);
+  return isNaN(n) ? NaN : Math.round(n * 100) / 100;
+}
+
+// Aceita "19 a 24 de dezembro", "19.12 a 24 de dezembro" e "19_a_24_de_Dezembro" (com ou sem acento, espaço ou _)
+// Acha o tema pelo nome da planilha (ex.: "... Especial de Natal ..." com o tema "Natal").
+// Se mais de um tema combinar, vale o de nome mais longo. Sem combinação, devolve "".
+function temaDoNome(nome) {
+  const limpo = s => ` ${chave(s).replace(/[^A-Z0-9]+/g, " ").trim()} `;
+  const alvo = limpo(nome);
+  let escolhido = null;
+  temasVisiveis().forEach(t => {
+    const termo = limpo(t.nome);
+    if (termo.trim() && alvo.includes(termo) && (!escolhido || termo.length > limpo(escolhido.nome).length)) escolhido = t;
+  });
+  return escolhido ? escolhido.slug : "";
+}
+
+function validadeDoNome(nome) {
+  const texto = nome.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/_/g, " ");
+  const meses = {janeiro:1,fevereiro:2,marco:3,abril:4,maio:5,junho:6,julho:7,agosto:8,setembro:9,outubro:10,novembro:11,dezembro:12};
+  const ano = new Date().getFullYear();
+  const f = d => `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()}`;
+  // Data de um dia só (ex.: "22 de Dezembro")
+  const u = texto.match(/(\d{1,2})\s*de\s*([a-z]+)/);
+  if (u && !/\d{1,2}\s*a\s*\d{1,2}\s*de/.test(texto)) {
+    const mes = meses[u[2]];
+    if (!mes) return "";
+    const dia = new Date(ano, mes - 1, Number(u[1]));
+    const hojeU = new Date(); hojeU.setHours(0, 0, 0, 0);
+    if (isNaN(dia) || dia < hojeU) return "";
+    // Mesmo dia de início e de fim, para sempre informar o período
+    return `${f(dia)} a ${f(dia)}`;
+  }
+  const m = texto.match(/(\d{1,2})(?:[.\/](\d{1,2}))?\s*a\s*(\d{1,2})\s*de\s*([a-z]+)/);
+  if (!m) return "";
+  const mesFim = meses[m[4]];
+  if (!mesFim) return "";
+  const mesIni = m[2] ? Number(m[2]) : mesFim;
+  const ini = new Date(mesIni > mesFim ? ano - 1 : ano, mesIni - 1, Number(m[1]));
+  const fim = new Date(ano, mesFim - 1, Number(m[3]));
+  const hoje = new Date(); hoje.setHours(0, 0, 0, 0);
+  if (isNaN(ini) || isNaN(fim) || fim < hoje) return "";
+  return `${f(ini)} a ${f(fim)}`;
+}
+
+// ===== MEMÓRIA DO NAVEGADOR (alertas marcados como "Correto") =====
+function carregarValidados() {
+  try { return new Set(JSON.parse(localStorage.getItem(VALIDADOS_KEY) || "[]")); }
+  catch (e) { return new Set(); }
+}
+function chaveValidacao(seq, loja, categoria) {
+  return [chave(seq), chave(loja), chave(categoria)].join("|");
+}
+function salvarValidacao(f) {
+  const s = carregarValidados();
+  s.add(chaveValidacao(f.seq, f.loja, f.categoria));
+  try { localStorage.setItem(VALIDADOS_KEY, JSON.stringify([...s])); }
+  catch (e) { mostrarPopup("vermelho", "Não foi possível salvar a confirmação neste navegador."); }
+}
+
+// ===== POP-UPS DO CANTO =====
+const DURACAO_POPUP = 7000;
+let timerPopup = null, popupSobMouse = false;
+function agendarFechamento() { clearTimeout(timerPopup); if (!popupSobMouse) timerPopup = setTimeout(fecharPopup, DURACAO_POPUP); }
+function mostrarPopup(tipo, html) {
+  const el = $("popup");
+  const estavaVisivel = el.classList.contains("visivel");
+  el.className = `popup ${tipo}${estavaVisivel ? " visivel" : ""}`;
+  $("popup-texto").innerHTML = html;
+  if (!estavaVisivel) { void el.offsetWidth; el.classList.add("visivel"); }
+  agendarFechamento();
+}
+// Aviso de planilha aceita: expande por 2 s e some, com a mesma animação da mensagem de atenção
+let timerAceite = null;
+function mostrarAceite(texto) {
+  const el = $("popup-aceite");
+  $("popup-aceite-txt").textContent = texto;
+  clearTimeout(timerAceite);
+  el.classList.remove("expandido");
+  void el.offsetWidth;
+  el.classList.add("visivel", "expandido");
+  timerAceite = setTimeout(() => {
+    el.classList.remove("expandido");
+    setTimeout(() => el.classList.remove("visivel"), 600);
+  }, 2000);
+}
+function fecharPopup() { clearTimeout(timerPopup); popupSobMouse = false; $("popup").classList.remove("visivel"); }
+$("popup").addEventListener("click", fecharPopup);
+$("popup").addEventListener("mouseenter", () => { popupSobMouse = true; clearTimeout(timerPopup); });
+$("popup").addEventListener("mouseleave", () => { popupSobMouse = false; agendarFechamento(); });
+
+// ===== PAINEL DE CONFIGURAÇÕES (⋮) =====
+$("btn-config").onclick = e => {
+  e.stopPropagation();
+  $("caixa-testeiras").classList.toggle("visivel");
+};
+// Clique numa caixa aberta por cima (Nova campanha, edição, etc.) fecha só ela e mantém o painel de Temas.
+// A marcação é feita antes de qualquer caixa reagir ao clique (fase de captura).
+let cliqueEmCaixaSobreposta = false;
+document.addEventListener("click", e => {
+  cliqueEmCaixaSobreposta = !!(e.target.closest && e.target.closest(".overlay-modal"));
+}, true);
+document.addEventListener("click", e => {
+  if (cliqueEmCaixaSobreposta) return;
+  if (e.target.closest("#caixa-testeiras") || e.target.closest("#btn-config")) return;
+  $("caixa-testeiras").classList.remove("visivel");
+});
+
+// ===== AVISO DE ATENÇÃO (abaixo da prévia) =====
+let ultimoTotalAviso = 0, timerAviso = null, esperaAviso = null;
+
+function expandirAviso(ms = 7000) {
+  const box = $("aviso-pend");
+  box.classList.add("expandido");
+  clearTimeout(timerAviso);
+  timerAviso = setTimeout(() => box.classList.remove("expandido"), ms);
+}
+
+function recolherAviso() {
+  $("aviso-pend").classList.remove("expandido");
+  clearTimeout(timerAviso);
+  clearInterval(esperaAviso);
+}
+
+function expandirQuandoLivre() {
+  clearInterval(esperaAviso);
+  const tentar = () => {
+    if ($("popup").classList.contains("visivel")) return false;
+    expandirAviso(7000);
+    return true;
+  };
+  if (!tentar()) esperaAviso = setInterval(() => { if (tentar()) clearInterval(esperaAviso); }, 300);
+}
+
+function atualizarAviso() {
+  const n = pendenciasAtuais.length;
+  const box = $("aviso-pend");
+  if (!n) {
+    box.classList.remove("visivel", "expandido");
+    clearTimeout(timerAviso);
+    clearInterval(esperaAviso);
+    ultimoTotalAviso = 0;
+    return;
+  }
+  $("aviso-txt").textContent = `${n} ${n === 1 ? "ITEM REQUER" : "ITENS REQUEREM"} SUA ATENÇÃO`;
+  box.classList.add("visivel");
+  if (n > ultimoTotalAviso) expandirQuandoLivre();
+  ultimoTotalAviso = n;
+}
+
+$("aviso-pend-box").onclick = () => {
+  if (!$("aviso-pend").classList.contains("expandido")) {
+    fecharPopup();
+    clearInterval(esperaAviso);
+    expandirAviso(7000);
+  } else {
+    // Abre direto a planilha, mostrando só os itens com erro
+    visaoEditor = "erros";
+    abrirVisualizacao();
+  }
+};
+
+document.addEventListener("click", e => {
+  if (cliqueEmCaixaSobreposta) return;
+  if (!$("aviso-pend").classList.contains("expandido")) return;
+  if (e.target.closest("#aviso-pend-box")) return;
+  recolherAviso();
+});
+
+// ===== POP-UP CENTRAL =====
+let depPendente = new Set();
+let pendenciasAtuais = [];
+let itensAtuais = [];
+let itensDepartamento = []; // itens dos departamentos marcados (aba Cartaz do editor)
+let confirmandoLinha = null;
+let cartaoVerLinha = null;
+let modoLista = false;
+// Modo da tela Editar planilha: "todos" (padrão) ou "erros" (aberta pelo aviso de itens com erro)
+let visaoEditor = "cartaz";
+// Itens com erro marcados para correção em lote
+let selecaoLote = new Set();
+
+function abrirModal(size = "") {
+  const m = $("modal");
+  m.classList.remove("larga", "xl", "auto");
+  if (size) m.classList.add(size);
+  $("overlay-modal").classList.add("visivel");
+}
+// Escolha de cluster/loja obrigatória logo após enviar a planilha: a caixa só fecha depois de escolher
+let travaLoja = false;
+function fecharModal() {
+  if (travaLoja) return;
+  $("overlay-modal").classList.remove("visivel");
+  confirmandoLinha = null;
+  modoLista = false;
+}
+
+function abrirModalSelect(id, titulo) {
+  const sel = $(id);
+  if (sel.disabled) return;
+  modoLista = false;
+  $("modal-titulo").textContent = titulo;
+  $("modal-rodape").style.display = "none";
+  $("modal-rodape").innerHTML = "";
+  const corpo = $("modal-corpo");
+  corpo.innerHTML = "";
+  Array.from(sel.options).forEach(op => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "modal-item" + (op.value === sel.value ? " selecionado" : "");
+    b.textContent = op.text;
+    b.onclick = () => {
+      travaLoja = false;
+      fecharModal();
+      if (sel.value !== op.value) {
+        sel.value = op.value;
+        sel.dispatchEvent(new Event("change"));
+      }
+    };
+    corpo.appendChild(b);
+  });
+  abrirModal("auto");
+}
+
+function abrirModalDep() {
+  if (!estadoDep.lista.length) return;
+  modoLista = false;
+  depPendente = new Set(estadoDep.marcados);
+  $("modal-titulo").textContent = "Departamentos";
+  $("modal-rodape").style.display = "flex";
+  desenharModalDep();
+  abrirModal("larga");
+}
+function desenharModalDep() {
+  $("modal-corpo").innerHTML = estadoDep.lista.map(d => {
+    const k = chave(d);
+    const bruta = estadoDep.contagem.bruta.get(k) || 0;
+    const tratada = estadoDep.contagem.tratada.get(k) || 0;
+    return `<label class="dep-item"><input type="checkbox" data-dep="${esc(k)}" ${depPendente.has(k) ? "checked" : ""}> <span>${esc(d || "(sem departamento)")}</span><span class="dep-qtd" style="display:flex;flex-direction:column;align-items:flex-end;line-height:1.35"><span>Planilha bruta: ${bruta} produtos</span><span>Planilha tratada: ${tratada} produtos</span></span></label>`;
+  }).join("");
+  $("modal-rodape").innerHTML = `
+    <button type="button" class="discreto" data-acao="todos">Marcar todos</button>
+    <button type="button" class="discreto" data-acao="nenhum">Desmarcar todos</button>
+    <button type="button" id="dep-aplicar">Aplicar</button>`;
+}
+
+function desenharListaPendencias() {
+  modoLista = true;
+  fecharPopup();
+  recolherAviso();
+  $("modal-titulo").textContent = `Atenção e alertas (${pendenciasAtuais.length})`;
+  $("modal-rodape").style.display = "none";
+  $("modal-rodape").innerHTML = "";
+
+  const nota = `<div class="div-nota">Alertas entram no cartaz por padrão. Para deixar um item de fora, desmarque-o na coluna "No cartaz" no botão <b>✎ Editar</b> ao lado da prévia. Itens de <b>Atenção</b> não entram no cartaz até serem editados e marcados como "No cartaz" por você.</div>`;
+  const itens = pendenciasAtuais.map(x => {
+    const f = x.f;
+    const erro = f.status === "erro";
+    const motivos = (erro ? f.motivos : f.alertas).join("; ");
+    const pode = podeIncluir(f);
+    const confirmando = confirmandoLinha === f.linha;
+    return `<div class="div-item">
+      <div><b>Linha ${f.linha} · Código ${esc(f.seq)}</b> · <span class="dep-qtd" style="margin:0">${esc(f.categoria || "(sem categoria)")}</span></div>
+      <div>${esc(f.principal || "(sem descrição)")}${f.secundaria ? " · " + esc(f.secundaria) : ""}</div>
+      <div>Preço: ${pode ? formatarPreco(f.preco) : "—"}</div>
+      <div class="${erro ? "div-erro" : "div-alerta"}">${erro ? "Atenção" : "Alerta"}: ${esc(motivos)}</div>
+      <div class="div-acoes">
+        ${pode ? `<button type="button" class="discreto" data-ver="${f.linha}">Ver cartão</button>` : ""}
+        <button type="button" class="discreto" data-editar="${f.linha}">Editar</button>
+        ${erro && x.useEdit && noCartao(x.r, true) ? `<span class="dep-qtd">no cartão</span>` : ""}
+        ${!erro && !confirmando ? `<button type="button" class="discreto" data-valida="${f.linha}">Correto, não alertar mais</button>` : ""}
+      </div>
+      ${confirmando ? `
+      <div class="confirma-box">
+        Confirmar que está correto? Este item deixará de ser sinalizado nas próximas planilhas.
+        <div class="div-acoes">
+          <button type="button" data-confirma="${f.linha}">Sim, confirmar</button>
+          <button type="button" class="secundario" data-cancela="1">Não, desfazer</button>
+        </div>
+      </div>` : ""}
+    </div>`;
+  }).join("");
+
+  $("modal-corpo").innerHTML = pendenciasAtuais.length
+    ? nota + itens
+    : `<div class="div-item">Nenhum item para revisar.</div>`;
+  abrirModal("larga");
+}
+
+// Coluna "Como tratar": aparece só em itens que tiveram erro. A resposta vira regra para próximas planilhas.
+function celulaTratar(x) {
+  const f = x.f;
+  if (!f.errosOrig || !f.errosOrig.length) return `<td></td>`;
+  const atual = carregarTratamentos()[f.chaveTrat] || "";
+  const pode = podeIncluir(f);
+  return `<td>
+    <div class="dep-qtd" style="margin:0 0 3px 0;white-space:normal">${esc(f.errosOrig.join("; "))}</div>
+    <select data-tratar="${f.linha}" class="tratar-sel">
+      <option value="">— sem regra —</option>
+      <option value="incluir" ${atual === "incluir" ? "selected" : ""} ${pode ? "" : "disabled"}>Incluir no cartaz</option>
+      <option value="fora" ${atual === "fora" ? "selected" : ""}>Deixar fora do cartaz</option>
+    </select>
+  </td>`;
+}
+
+// Tela Editar planilha: considera item com problema o que tem erro, alerta ou erro tratado por regra
+const temProblema = x => x.f.status === "erro" || x.f.status === "alerta" || (x.f.errosOrig && x.f.errosOrig.length > 0);
+function situacaoCurta(f) {
+  if (f.status === "erro") return "<b>Erro</b>";
+  if (f.status === "alerta") return "Alerta";
+  if (f.naoImpresso) return "Não impresso";
+  if (f.status === "fora") return "Fora (regra)";
+  if (f.tratamentoRegra) return "Correto (regra)";
+  return "Correto";
+}
+
+// Edição de linha abre em camada própria, por cima da tela anterior; ao fechar, volta para ela
+function fecharEdicao() {
+  $("overlay-edicao").classList.remove("visivel");
+}
+
+// Barra inferior: aparece só quando há 2 ou mais itens marcados
+function atualizarRodapeLote() {
+  const rod = $("modal-rodape");
+  if (selecaoLote.size < 2) { rod.style.display = "none"; rod.innerHTML = ""; return; }
+  rod.style.display = "flex";
+  rod.innerHTML = `
+    <span class="lote-info">${selecaoLote.size} itens selecionados</span>
+    <select id="lote-acao">
+      <option value="incluir">Incluir no cartaz</option>
+      <option value="fora">Deixar fora do cartaz</option>
+    </select>
+    <button type="button" id="lote-aplicar">Aplicar aos selecionados</button>
+    <button type="button" class="discreto" id="lote-limpar">Limpar seleção</button>`;
+}
+
+// Aplica "incluir" ou "fora" a todos os itens marcados (só se tiverem o mesmo erro)
+function aplicarLote() {
+  const acao = $("lote-acao").value;
+  const registros = [...selecaoLote].map(l => itensAtuais.find(i => i.f.linha === l)).filter(Boolean);
+  if (registros.length < 2) return;
+  const sigs = new Set(registros.map(x => assinaturaErros(x.f.errosOrig || [])));
+  if (sigs.size > 1) {
+    mostrarPopup("vermelho", "Os itens selecionados têm erros diferentes. Marque apenas itens com o mesmo erro.");
+    return;
+  }
+  const falhas = [];
+  let feitos = 0;
+  registros.forEach(x => {
+    const f = x.f;
+    if (!f.chaveTrat) { falhas.push(`Código ${f.seq}: não tem erro para tratar`); return; }
+    if (acao === "incluir" && !podeIncluir(f)) { falhas.push(`Código ${f.seq}: sem preço ou nome válidos`); return; }
+    salvarTratamento(f.chaveTrat, acao);
+    feitos++;
+  });
+  selecaoLote.clear();
+  renderizar(false);
+  abrirVisualizacao();
+  mostrarPopup(falhas.length ? "vermelho" : "azul",
+    `${feitos} item(ns) atualizado(s).` + (falhas.length ? `<br>Não aplicado: ${esc(falhas.join("; "))}` : ""));
+}
+
+// Planilha tratada (revisão em tela): todos os itens da loja, sem similares.
+// Clique na linha abre a edição. A última coluna decide se o item entra no cartaz.
+function abrirVisualizacao() {
+  if (!itensAtuais.length) { mostrarPopup("azul", "Não há itens para editar."); return; }
+  modoLista = false;
+  recolherAviso();
+  $("modal-titulo").textContent = "Editar planilha";
+  $("modal-rodape").style.display = "none";
+  $("modal-rodape").innerHTML = "";
+  const listaVisivel = visaoEditor === "erros" && itensAtuais.some(temProblema)
+    ? itensAtuais.filter(temProblema)
+    : visaoEditor === "cartaz" ? itensDepartamento : itensAtuais;
+  for (const l of [...selecaoLote]) if (!itensAtuais.some(i => i.f.linha === l)) selecaoLote.delete(l);
+  // Guia Cartaz: colunas enxutas (No cartaz vem primeiro; sem Departamento, Preço, Situação e Como tratar)
+  const ehCartaz = visaoEditor === "cartaz";
+  // Guias Cartaz e Todas usam o mesmo conjunto de colunas; só a guia Com erro mantém todas as colunas
+  const ehCompacta = visaoEditor !== "erros";
+  // Coluna Sel. (seleção em lote) aparece só na guia Com erro
+  const ehErros = visaoEditor === "erros";
+  const cabecalho = ehCompacta
+    ? `<th class="centro"><input type="checkbox" id="incluir-todos" title="Marcar todos no cartaz" aria-label="Marcar todos no cartaz"></th><th>Código</th><th>Descrição</th><th>Descrição secundária</th><th>Departamento</th><th>Embalagem</th><th>Preço</th>`
+    : `${ehErros ? '<th class="centro"><input type="checkbox" id="sel-todos" title="Marcar todos os itens com erro" aria-label="Marcar todos"></th>' : ""}<th>Código</th><th>Nome</th><th>Nome secundário</th>
+          <th>Departamento</th><th>Embalagem</th><th>Preço</th><th>Situação</th><th>Como tratar (erro)</th><th class="centro"><input type="checkbox" id="incluir-todos" title="Marcar todos no cartaz" aria-label="Marcar todos no cartaz"></th>`;
+  const linhaCartaz = (x, f, pode, no) => `
+            <td class="centro"><input type="checkbox" data-incluir="${f.linha}" ${no ? "checked" : ""} ${pode ? "" : "disabled"}></td>
+            <td>${esc(f.seq)}</td><td>${esc(f.principal)}</td><td>${esc(f.secundaria)}</td><td>${esc(f.categoria)}</td><td>${esc(f.unidade)}</td>
+            <td>${podeIncluir(f) ? formatarPreco(f.preco) : esc(String(f.precoBruto ?? ""))}</td>`;
+  const linhaTodas = (x, f, pode, no) => `
+            ${ehErros ? `<td class="centro">${temProblema(x) ? `<input type="checkbox" class="sel-lote" data-lote="${f.linha}" ${selecaoLote.has(f.linha) ? "checked" : ""}>` : ""}</td>` : ""}
+            <td>${esc(f.seq)}</td><td>${esc(f.principal)}</td><td>${esc(f.secundaria)}</td>
+            <td>${esc(f.categoria)}</td><td>${esc(f.unidade)}</td>
+            <td>${pode ? formatarPreco(f.preco) : esc(String(f.precoBruto ?? ""))}</td>
+            <td>${situacaoCurta(f)}</td>
+            ${celulaTratar(x)}
+            <td class="centro"><input type="checkbox" data-incluir="${f.linha}" ${no ? "checked" : ""} ${pode ? "" : "disabled"}></td>`;
+  $("modal-corpo").innerHTML = `
+    <div class="div-nota">${ehCompacta ? "Clique em uma linha para editar. Use a primeira coluna para decidir se o item entra no cartaz." : "Clique em uma linha para editar. Use a última coluna para decidir se o item entra no cartaz."}</div>
+    <div class="abas-visao">
+      <button type="button" class="aba-visao ${visaoEditor === "cartaz" ? "ativa" : ""}" data-visao="cartaz">Cartaz</button>
+      <button type="button" class="aba-visao ${visaoEditor === "erros" ? "ativa" : ""}" data-visao="erros">Com erro</button>
+      <button type="button" class="aba-visao ${visaoEditor === "todos" ? "ativa" : ""}" data-visao="todos">Todas</button>
+    </div>
+    <div class="tbl-wrap">
+      <table class="tbl">
+        <thead><tr>${cabecalho}</tr></thead>
+        <tbody>${listaVisivel.length ? listaVisivel.map(x => {
+          const f = x.f;
+          const cls = f.status === "erro" ? "lin-erro" : f.status === "alerta" ? "lin-alerta" : "";
+          const pode = podeIncluir(f);
+          const no = noCartao(x.r, x.useEdit);
+          return `<tr class="clicavel ${cls}" data-linha="${f.linha}" style="background:${corDepto(f.categoria)}">${ehCompacta ? linhaCartaz(x, f, pode, no) : linhaTodas(x, f, pode, no)}
+          </tr>`;
+        }).join("") : `<tr><td colspan="${ehCompacta ? 7 : 10}" class="centro">Nenhum item nos departamentos marcados.</td></tr>`}</tbody>
+      </table>
+    </div>`;
+  document.querySelectorAll("#modal-corpo [data-visao]").forEach(b => {
+    b.onclick = () => { visaoEditor = b.dataset.visao; abrirVisualizacao(); };
+  });
+  // Guia "Com erro" sem nenhum erro: aparece só a mensagem no meio da tela, como marca d'água
+  if (visaoEditor === "erros" && !itensAtuais.some(temProblema)) {
+    document.querySelector("#modal-corpo .tbl-wrap").innerHTML = '<div class="marca-dagua">Nenhum erro encontrado</div>';
+  }
+  // Estado do "No cartaz" no cabeçalho: marcado se todos os itens que podem entrar estão marcados
+  const incTodos = $("incluir-todos");
+  if (incTodos) {
+    const habilitados = [...document.querySelectorAll("#modal-corpo input[data-incluir]:not([disabled])")];
+    incTodos.checked = habilitados.length > 0 && habilitados.every(c => c.checked);
+  }
+  // "Marcar todos": marca ou desmarca só as linhas com erro que aparecem nesta guia
+  const selTodos = $("sel-todos");
+  if (selTodos) {
+    const comErro = listaVisivel.filter(temProblema).map(x => x.f.linha);
+    selTodos.checked = comErro.length > 0 && comErro.every(l => selecaoLote.has(l));
+    selTodos.onchange = () => {
+      comErro.forEach(l => { if (selTodos.checked) selecaoLote.add(l); else selecaoLote.delete(l); });
+      document.querySelectorAll("#modal-corpo input.sel-lote").forEach(c => { c.checked = selTodos.checked; });
+      atualizarRodapeLote();
+    };
+  }
+  atualizarRodapeLote();
+  abrirModal("xl");
+}
+
+function abrirEdicao(linha, origem) {
+  // (camada própria: ver fecharEdicao)
+  const x = itensAtuais.find(i => i.f.linha === linha);
+  if (!x) return;
+  const f = x.f;
+  modoLista = false;
+  $("edicao-titulo").textContent = `Editar linha ${linha}`;
+  $("edicao-corpo").innerHTML = `
+    <div class="form-grid">
+      <div class="full sit-box"><b>Situação:</b> ${esc(situacaoDe(x))}</div>
+      <label>Código<input id="ed-seq" value="${esc(f.seq)}"></label>
+      <label>Departamento<input id="ed-cat" value="${esc(f.categoria)}"></label>
+      <label class="full">Nome do produto<input id="ed-desc" value="${esc(f.principal)}"></label>
+      <label class="full">Nome secundário<input id="ed-sec" value="${esc(f.secundaria)}"></label>
+      <label>Embalagem<input id="ed-emb" value="${esc(f.unidade)}"></label>
+      <label>Preço promocional<input id="ed-preco" value="${esc(String(f.precoBruto ?? ""))}"></label>
+      <div class="full div-acoes">
+        <button type="button" id="ed-salvar">Salvar</button>
+        <button type="button" class="secundario" id="ed-cancelar">Cancelar</button>
+      </div>
+    </div>`;
+  $("ed-salvar").onclick = () => salvarEdicao(linha, origem, f.status);
+  $("ed-cancelar").onclick = fecharEdicao;
+  $("overlay-edicao").classList.add("visivel");
+}
+
+function salvarEdicao(linha, origem, statusOrig) {
+  const novo = {
+    seq: $("ed-seq").value.trim(),
+    categoria: norm($("ed-cat").value),
+    principal: norm($("ed-desc").value),
+    secundaria: norm($("ed-sec").value),
+    unidade: norm($("ed-emb").value),
+    precoBruto: $("ed-preco").value.trim()
+  };
+  if (!novo.seq) { mostrarPopup("vermelho", "O código não pode ficar vazio."); return; }
+
+  let inc;
+  if (origem === "planilha" || origem === "previa") {
+    // Mantém a decisão atual de inclusão. Item novo em Atenção começa fora do cartão até ser marcado.
+    const anterior = planilha.edits.get(linha);
+    inc = anterior ? anterior.incluirCartaz === true : statusOrig !== "erro";
+  } else if (statusOrig === "erro") {
+    inc = confirm("Incluir este item no cartaz?");
+  } else {
+    inc = true;
+  }
+
+  planilha.edits.set(linha, { ...novo, incluirCartaz: inc });
+  if (origem === "previa") manterPagina = true;
+  fecharEdicao();
+  renderizar(false);
+  if (origem === "planilha") abrirVisualizacao();
+  else desenharListaPendencias();
+}
+
+$("modal-fechar").onclick = fecharModal;
+$("campanha-fechar").onclick = fecharCampanha;
+$("overlay-campanha").addEventListener("click", e => { if (e.target === $("overlay-campanha")) fecharCampanha(); });
+$("edicao-fechar").onclick = fecharEdicao;
+$("overlay-edicao").addEventListener("click", e => { if (e.target === $("overlay-edicao")) fecharEdicao(); });
+$("overlay-modal").addEventListener("click", e => { if (e.target === $("overlay-modal")) fecharModal(); });
+$("cartao-ver-fechar").onclick = () => { $("overlay-cartao").classList.remove("visivel"); cartaoVerLinha = null; };
+$("overlay-cartao").addEventListener("click", e => {
+  if (e.target === $("overlay-cartao")) { $("overlay-cartao").classList.remove("visivel"); cartaoVerLinha = null; }
+});
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape") {
+    if ($("overlay-campanha").classList.contains("visivel")) { fecharCampanha(); return; }
+    if ($("overlay-edicao").classList.contains("visivel")) { fecharEdicao(); return; }
+    fecharModal();
+    $("overlay-cartao").classList.remove("visivel");
+    cartaoVerLinha = null;
+  }
+});
+window.addEventListener("resize", () => {
+  if (cartaoVerLinha !== null && $("overlay-cartao").classList.contains("visivel")) verCartao(cartaoVerLinha);
+});
+
+// Grava se a linha entra ou não no cartaz (mesma regra do checkbox "No cartaz")
+function definirInclusao(linha, marcado) {
+  const x = itensAtuais.find(i => i.f.linha === linha);
+  if (!x) return;
+  if (x.f.status === "erro" || x.f.status === "fora") {
+    // Item em Atenção ou fora por regra: a inclusão fica guardada na edição da linha
+    const ed = planilha.edits.get(linha);
+    if (ed) ed.incluirCartaz = marcado;
+    else planilha.edits.set(linha, {
+      seq: x.f.seq,
+      categoria: x.f.categoria,
+      principal: x.f.principal,
+      secundaria: x.f.secundaria,
+      unidade: x.f.unidade,
+      precoBruto: String(x.f.precoBruto ?? ""),
+      incluirCartaz: marcado
+    });
+  } else {
+    if (marcado) planilha.naoIncluir.delete(linha);
+    else planilha.naoIncluir.add(linha);
+  }
+}
+
+$("modal-corpo").addEventListener("change", e => {
+  const cb = e.target;
+  if (cb.matches("input.sel-lote")) {
+    const l = Number(cb.dataset.lote);
+    if (cb.checked) selecaoLote.add(l); else selecaoLote.delete(l);
+    atualizarRodapeLote();
+    return;
+  }
+  if (cb.id === "filtro-visao") {
+    visaoEditor = cb.value;
+    abrirVisualizacao();
+    return;
+  }
+  if (cb.matches("input[data-dep]")) {
+    if (cb.checked) depPendente.add(cb.dataset.dep);
+    else depPendente.delete(cb.dataset.dep);
+    return;
+  }
+  if (cb.matches("select[data-tratar]") && planilha) {
+    const linha = Number(cb.dataset.tratar);
+    const x = itensAtuais.find(i => i.f.linha === linha);
+    if (!x || !x.f.chaveTrat) return;
+    const acao = cb.value;
+    if (acao === "incluir" && !podeIncluir(x.f)) {
+      mostrarPopup("vermelho", "Este item não tem descrição ou preço válido, por isso não pode ser incluído. Use Editar para corrigir.");
+      abrirVisualizacao();
+      return;
+    }
+    salvarTratamento(x.f.chaveTrat, acao);
+    renderizar(false);
+    abrirVisualizacao();
+    if (acao) mostrarPopup("azul", `Regra salva para o código ${esc(x.f.seq)}. Ela vale para as próximas planilhas com o mesmo código e o mesmo erro.`);
+    return;
+  }
+  if (cb.id === "incluir-todos" && planilha) {
+    // Marcar todos no cartaz: vale para os itens que podem entrar no cartaz nesta guia
+    document.querySelectorAll("#modal-corpo input[data-incluir]:not([disabled])").forEach(c => {
+      definirInclusao(Number(c.dataset.incluir), cb.checked);
+    });
+    renderizar(false);
+    abrirVisualizacao();
+    return;
+  }
+  if (cb.matches("input[data-incluir]") && planilha) {
+    definirInclusao(Number(cb.dataset.incluir), cb.checked);
+    renderizar(false);
+    abrirVisualizacao();
+  }
+});
+$("modal-corpo").addEventListener("click", e => {
+  // Clique na linha da planilha tratada abre a edição (o checkbox não conta)
+  const tr = e.target.closest("tr[data-linha]");
+  if (tr && !e.target.closest("input, select")) { abrirEdicao(Number(tr.dataset.linha), "planilha"); return; }
+
+  const ver = e.target.closest("button[data-ver]");
+  if (ver) { verCartao(Number(ver.dataset.ver)); return; }
+
+  const ed = e.target.closest("button[data-editar]");
+  if (ed) { abrirEdicao(Number(ed.dataset.editar), ed.dataset.origem || "lista"); return; }
+
+  const valida = e.target.closest("button[data-valida]");
+  if (valida) { confirmandoLinha = Number(valida.dataset.valida); desenharListaPendencias(); return; }
+
+  if (e.target.closest("button[data-cancela]")) { confirmandoLinha = null; desenharListaPendencias(); return; }
+
+  const confirma = e.target.closest("button[data-confirma]");
+  if (confirma) {
+    const linha = Number(confirma.dataset.confirma);
+    const x = pendenciasAtuais.find(i => i.f.linha === linha);
+    confirmandoLinha = null;
+    if (x) salvarValidacao(x.f);
+    renderizar(false);
+    if (pendenciasAtuais.length) {
+      desenharListaPendencias();
+    } else {
+      fecharModal();
+      mostrarPopup("verde", "Item confirmado. Não será mais sinalizado nas próximas planilhas.");
+    }
+  }
+});
+$("modal-rodape").addEventListener("click", e => {
+  const b = e.target.closest("button");
+  if (!b) return;
+  if (b.id === "lote-aplicar") { aplicarLote(); return; }
+  if (b.id === "lote-limpar") { selecaoLote.clear(); abrirVisualizacao(); return; }
+  if (b.id === "dep-aplicar") {
+    estadoDep.marcados = new Set(depPendente);
+    fecharModal();
+    renderizar(false);
+    return;
+  }
+  if (b.dataset.acao) {
+    depPendente = new Set(b.dataset.acao === "todos" ? estadoDep.lista.map(chave) : []);
+    desenharModalDep();
+  }
+});
+
+function larguraVisualizacao() {
+  if (window.innerWidth <= 700) return Math.max(180, Math.floor(window.innerWidth * 0.85) - 24);
+  return 420;
+}
+
+async function verCartao(linha) {
+  const x = pendenciasAtuais.find(i => i.f.linha === linha) || itensAtuais.find(i => i.f.linha === linha);
+  if (!x) return;
+  const f = x.f;
+  cartaoVerLinha = linha;
+  const fmt = $("formato").value || FORMATO_PADRAO;
+  const [cw, ch] = CARTAO_DIM[fmt];
+  const tipo = FORMATOS[fmt].arte;
+  const src = await arteParaFormato($("tema").value, $("bandeira").value, fmt);
+  const caixa = $("cartao-ver-caixa");
+  const conteudo = $("cartao-ver-conteudo");
+  conteudo.style.transform = "";
+  conteudo.innerHTML = "";
+
+  if (!podeIncluir(f)) {
+    caixa.style.width = "300px";
+    caixa.style.height = "auto";
+    conteudo.style.position = "static";
+    conteudo.innerHTML = `<div style="padding:20px;font-size:13px;color:#b91c1c">Este item não tem preço válido, por isso não há cartão para mostrar.</div>`;
+  } else if (!src) {
+    caixa.style.width = "300px";
+    caixa.style.height = "auto";
+    conteudo.style.position = "static";
+    conteudo.innerHTML = `<div style="padding:20px;font-size:13px">Falta a arte deste tema para este formato.</div>`;
+  } else {
+    const largura = larguraVisualizacao();
+    const k = largura / (cw * MM);
+    conteudo.style.position = "absolute";
+    caixa.style.width = largura + "px";
+    caixa.style.height = (ch * MM * k) + "px";
+    conteudo.style.transform = `scale(${k})`;
+    conteudo.innerHTML = `<div style="position:relative;width:${cw}mm;height:${ch}mm;overflow:hidden;background:#fff">${cartaoHtml(montarCartao(f), tipo, 0, 0, cw, ch, src)}</div>`;
+    ajustarTudo(conteudo);
+  }
+  $("overlay-cartao").classList.add("visivel");
+}
+
+function atualizarCaixasSelect() {
+  ["loja", "bandeira", "tema", "formato"].forEach(id => {
+    const sel = $(id), cx = $("cx-" + id);
+    let texto;
+    if (sel.disabled) texto = sel.options[0] ? sel.options[0].text : "";
+    else if (!sel.value) texto = "— escolher —";
+    else texto = sel.options[sel.selectedIndex].text;
+    cx.textContent = texto;
+    cx.classList.toggle("desativada", sel.disabled);
+    cx.classList.toggle("vazia", !sel.disabled && !sel.value);
+  });
+  desenharCaixaDep();
+  const cv = $("cx-validade");
+  cv.textContent = validadeAtual || "Sem validade";
+  cv.classList.toggle("vazia", !validadeAtual);
+}
+
+// ===== ARTES DOS TEMAS (salvas no navegador) =====
+function nomeArte(slugTema, bandeira, tipo) {
+  const suf = CONFIG.arteBandeira[bandeira];
+  if (!suf || !slugTema) return null;
+  return `${slugTema}-a4${tipo}-${suf}.png`;
+}
+function nomesObrigatorios() {
+  const nomes = [];
+  temasVisiveis().forEach(t => bandeirasDoTema(t).forEach(b => ["h", "v"].forEach(tipo => {
+    const n = nomeArte(t.slug, b, tipo);
+    if (n && !nomes.includes(n)) nomes.push(n);
+  })));
+  return nomes;
+}
+function abrirBanco() {
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open("gerador-cartazes", 1);
+    req.onupgradeneeded = () => req.result.createObjectStore("testeiras");
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+async function guardarTesteira(nome, arquivo) {
+  const db = await abrirBanco();
+  return new Promise((resolve, reject) => {
+    const t = db.transaction("testeiras", "readwrite");
+    t.objectStore("testeiras").put(arquivo, nome);
+    t.oncomplete = () => resolve();
+    t.onerror = () => reject(t.error);
+  });
+}
+async function lerTesteira(nome) {
+  const db = await abrirBanco();
+  return new Promise((resolve, reject) => {
+    const req = db.transaction("testeiras").objectStore("testeiras").get(nome);
+    req.onsuccess = () => resolve(req.result || null);
+    req.onerror = () => reject(req.error);
+  });
+}
+async function apagarTodasTesteiras() {
+  const db = await abrirBanco();
+  return new Promise((resolve, reject) => {
+    const t = db.transaction("testeiras", "readwrite");
+    t.objectStore("testeiras").clear();
+    t.oncomplete = () => resolve();
+    t.onerror = () => reject(t.error);
+  });
+}
+function blobParaDataUrl(blob) {
+  return new Promise((resolve, reject) => {
+    const leitor = new FileReader();
+    leitor.onload = () => resolve(leitor.result);
+    leitor.onerror = () => reject(leitor.error);
+    leitor.readAsDataURL(blob);
+  });
+}
+async function lerArteSalva(nome) {
+  if (!nome) return null;
+  try { const blob = await lerTesteira(nome); return blob ? await blobParaDataUrl(blob) : null; }
+  catch (e) { return null; }
+}
+async function arteParaFormato(slugTema, bandeira, formato) {
+  return lerArteSalva(nomeArte(slugTema, bandeira, FORMATOS[formato].arte));
+}
+function carregarImagem(src) {
+  return new Promise(resolve => {
+    if (!src) return resolve();
+    const img = new Image();
+    img.onload = () => resolve();
+    img.onerror = () => resolve();
+    img.src = src;
+  });
+}
+function carregarFontes() {
+  return Promise.all(["300", "400", "700", "800"].map(w => document.fonts.load(`${w} 20px Montserrat`)))
+    .catch(() => {});
+}
+
+let testeiraOk = false;
+let cadastroAberto = false;
+
+// Mostra conteúdo no painel só quando falta alguma arte. Com todas salvas, resta apenas o botão "Enviar tema".
+async function atualizarListaTesteiras() {
+  desenharGerenciarTemas();
+  atualizarPreviaTema();
+  const nomes = nomesObrigatorios();
+  const faltando = [];
+  let salvas = 0;
+  for (const nome of nomes) {
+    let blob = null;
+    try { blob = await lerTesteira(nome); } catch (e) { blob = null; }
+    if (blob) salvas++; else faltando.push(nome);
+  }
+  $("lista-testeiras").innerHTML = faltando.length
+    ? faltando.map(n => `✘ ${n} (faltando)`).join("<br>")
+    : "";
+  const completo = faltando.length === 0;
+  $("caixa-testeiras").classList.toggle("alerta", !completo);
+  $("btn-config").classList.toggle("alerta", !completo);
+  $("titulo-cadastro").textContent = completo ? "" : "Faltam artes: escolha as imagens abaixo";
+  $("titulo-cadastro").style.display = completo ? "none" : "block";
+  $("cadastro-testeiras").style.display = (!completo || cadastroAberto) ? "block" : "none";
+  $("fechar-cadastro").style.display = (completo && cadastroAberto) ? "inline-block" : "none";
+  $("resumo-testeiras").style.display = (completo && !cadastroAberto) ? "flex" : "none";
+  $("texto-testeiras").textContent = completo ? "" : `Faltam ${faltando.length} de ${nomes.length} arquivos`;
+}
+
+function nomeOficial(nomeArquivo, validos) {
+  const k = nomeArquivo.toLowerCase();
+  return validos.find(v => v.toLowerCase() === k) || null;
+}
+
+$("cadastrar").onchange = async () => {
+  const arquivos = Array.from($("cadastrar").files);
+  $("cadastrar").value = "";
+  if (!arquivos.length) return;
+  const validos = nomesObrigatorios();
+  const salvas = [], ignoradas = [];
+  for (const arq of arquivos) {
+    if (/\.zip$/i.test(arq.name)) {
+      if (typeof JSZip === "undefined") { ignoradas.push(`${arq.name} (biblioteca do zip não carregou)`); continue; }
+      try {
+        const zip = await JSZip.loadAsync(arq);
+        const entradas = Object.values(zip.files).filter(e => !e.dir &&
+          !e.name.startsWith("__MACOSX") && !e.name.split("/").pop().startsWith("."));
+        if (!entradas.length) { ignoradas.push(`${arq.name} (zip vazio)`); continue; }
+        for (const entrada of entradas) {
+          const nomeOriginal = entrada.name.split("/").pop();
+          const nome = nomeOficial(nomeOriginal, validos);
+          if (!nome) { ignoradas.push(nomeOriginal); continue; }
+          try {
+            const bytes = await entrada.async("arraybuffer");
+            await guardarTesteira(nome, new Blob([bytes], { type: "image/png" }));
+            salvas.push(nome);
+          } catch (e) { ignoradas.push(`${nomeOriginal} (erro ao gravar)`); }
+        }
+      } catch (e) { ignoradas.push(`${arq.name} (não consegui abrir o zip)`); }
+    } else {
+      const nome = nomeOficial(arq.name, validos);
+      if (!nome) { ignoradas.push(arq.name); continue; }
+      try { await guardarTesteira(nome, arq); salvas.push(nome); }
+      catch (e) { ignoradas.push(arq.name); }
+    }
+  }
+  if (ignoradas.length) {
+    mostrarPopup("vermelho", `Não salvas: ${esc(ignoradas.join(", "))}.<br>Nomes aceitos: ${esc(validos.join(", "))}`);
+  } else {
+    mostrarPopup("azul", `Artes salvas: ${esc(salvas.join(", "))}.`);
+  }
+  await atualizarListaTesteiras();
+  renderizar(false);
+};
+
+$("apagar").onclick = async () => {
+  if (!confirm("Apagar todas as artes salvas neste navegador?")) return;
+  await apagarTodasTesteiras();
+  cadastroAberto = false;
+  await atualizarListaTesteiras();
+  mostrarPopup("azul", "Artes apagadas.");
+  renderizar(false);
+};
+
+// "Novo tema" abre a caixa da nova campanha (nome, bandeira e nomes de arquivo)
+$("abrir-cadastro").onclick = () => abrirModalNovoTema();
+$("fechar-cadastro").onclick = async () => { cadastroAberto = false; await atualizarListaTesteiras(); };
+
+// ===== TEMAS: exclusão individual (sem senha). Excluir só oculta o tema; as artes continuam salvas. =====
+const TEMAS_OCULTOS_KEY = "gerador-temas-ocultos";
+function carregarTemasOcultos() {
+  try { const v = JSON.parse(localStorage.getItem(TEMAS_OCULTOS_KEY) || "[]"); return Array.isArray(v) ? v : []; }
+  catch (e) { return []; }
+}
+function salvarTemasOcultos(lista) {
+  try { localStorage.setItem(TEMAS_OCULTOS_KEY, JSON.stringify(lista)); }
+  catch (e) { mostrarPopup("vermelho", "Não foi possível salvar a alteração neste navegador."); }
+}
+// Tema sem bandeira definida (os temas originais) vale para todas as bandeiras
+function bandeirasDoTema(t) { return t.bandeiras ? t.bandeiras : t.bandeira ? [t.bandeira] : CONFIG.bandeiras; }
+function temasVisiveis(bandeira = "") {
+  const ocultos = carregarTemasOcultos();
+  return CONFIG.temas.filter(t => !ocultos.includes(t.slug) && (!bandeira || bandeirasDoTema(t).includes(bandeira)));
+}
+function desenharGerenciarTemas() {
+  const ocultos = carregarTemasOcultos();
+  const visiveis = CONFIG.temas.filter(t => !ocultos.includes(t.slug));
+  const excluidos = CONFIG.temas.filter(t => ocultos.includes(t.slug));
+  // Uma seção por bandeira. Temas sem bandeira definida (os originais) aparecem em todas as bandeiras
+  const grupos = CONFIG.bandeiras.map(b => ({ titulo: nomeExibicao(b), filtro: t => bandeirasDoTema(t).includes(b) }));
+  $("lista-temas").innerHTML = visiveis.length
+    ? grupos.map(g => {
+        const itens = visiveis.filter(g.filtro);
+        if (!itens.length) return "";
+        return `<details class="grupo-bandeira"><summary>${esc(g.titulo)} <span class="qtd-grupo">(${itens.length} ${itens.length === 1 ? "tema" : "temas"})</span></summary><div class="itens-grupo">${itens.map(t => `<div class="linha-tema"><span>${esc(t.nome)}</span><button type="button" class="discreto" data-excluir="${esc(t.slug)}">Excluir</button></div>`).join("")}</div></details>`;
+      }).join("")
+    : `<div class="linha-tema"><span>Nenhum tema disponível.</span></div>`;
+  $("temas-excluidos").innerHTML = excluidos.length
+    ? `<div class="sub-temas">Excluídos</div>` + excluidos.map(t => `<div class="linha-tema oculto"><span>${esc(t.nome)}</span><button type="button" class="discreto" data-restaurar="${esc(t.slug)}">Restaurar</button></div>`).join("")
+    : "";
+}
+// ===== NOVOS TEMAS: o nome digitado vira o nome base dos arquivos de arte =====
+const TEMAS_EXTRAS_KEY = "gerador-temas-extras";
+function carregarTemasExtras() {
+  try { const v = JSON.parse(localStorage.getItem(TEMAS_EXTRAS_KEY) || "[]"); return Array.isArray(v) ? v : []; }
+  catch (e) { return []; }
+}
+carregarTemasExtras().forEach(t => { if (!CONFIG.temas.some(x => x.slug === t.slug)) CONFIG.temas.push(t); });
+function slugDoNome(nome) {
+  return nome.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim()
+    .replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+}
+function nomesDoTema(slug, bandeira) {
+  const nomes = [];
+  [bandeira].forEach(b => ["h", "v"].forEach(tipo => {
+    const n = nomeArte(slug, b, tipo);
+    if (n && !nomes.includes(n)) nomes.push(n);
+  }));
+  return nomes;
+}
+// Mostra só os nomes de arquivo que ainda faltam enviar; enviado um, ele sai da lista
+let previaVersao = 0;
+async function atualizarPreviaTema() {
+  const box = $("m-previa-tema");
+  if (!box) return;
+  const versao = ++previaVersao;
+  const digitado = $("m-tema-nome").value.trim();
+  const bandeiras = bandeirasSelecionadas();
+  if (!digitado) { box.textContent = "Digite o nome da campanha para ver os nomes de arquivo aceitos."; return; }
+  const slug = slugDoNome(digitado);
+  if (!slug) { box.textContent = "Use letras ou números no nome da campanha."; return; }
+  if (!bandeiras.length) { box.textContent = "Marque ao menos uma bandeira."; return; }
+  const blocos = [];
+  for (const b of bandeiras) {
+    const faltando = [];
+    for (const n of nomesDoTema(slug, b)) {
+      let blob = null;
+      try { blob = await lerTesteira(n); } catch (e) { blob = null; }
+      if (!blob) faltando.push(n);
+    }
+    if (faltando.length) {
+      blocos.push(`<div><b>${esc(nomeExibicao(b))}</b>` +
+        faltando.map(n => `<div class="linha-nome"><span>${esc(n)}</span><button type="button" class="discreto" data-copiar="${esc(n)}">Copiar</button></div>`).join("") + `</div>`);
+    }
+  }
+  if (versao !== previaVersao) return;
+  box.innerHTML = blocos.length
+    ? `Nomes de arquivo que faltam enviar (PNG):` + blocos.join("")
+    : `Todas as artes de "${esc(digitado)}" já foram enviadas.`;
+}
+async function copiarTexto(texto) {
+  try { await navigator.clipboard.writeText(texto); return true; }
+  catch (e) {
+    const area = document.createElement("textarea");
+    area.value = texto;
+    area.style.position = "fixed";
+    area.style.opacity = "0";
+    document.body.appendChild(area);
+    area.select();
+    let ok = false;
+    try { ok = document.execCommand("copy"); } catch (err) { ok = false; }
+    area.remove();
+    return ok;
+  }
+}
+async function copiarNomeTema(e) {
+  const botao = e.target.closest("button[data-copiar]");
+  if (!botao) return;
+  const nome = botao.dataset.copiar;
+  const ok = await copiarTexto(nome);
+  mostrarPopup(ok ? "azul" : "vermelho", ok ? `Copiado: ${esc(nome)}` : "Não foi possível copiar. Selecione o nome e copie manualmente.");
+}
+
+// Caixa que pergunta o nome do novo tema (com bandeira e prévia dos nomes de arquivo)
+// Bandeiras marcadas na caixa da campanha
+function bandeirasSelecionadas() {
+  return [...document.querySelectorAll("#campanha-corpo .m-band")].filter(c => c.checked).map(c => c.value);
+}
+function fecharCampanha() {
+  $("overlay-campanha").classList.remove("visivel");
+}
+function atualizarTodasBandeiras() {
+  const todas = [...document.querySelectorAll("#campanha-corpo .m-band")];
+  $("m-band-todas").checked = todas.every(x => x.checked);
+}
+function abrirModalNovoTema() {
+  $("campanha-titulo").textContent = "Nova campanha";
+  $("campanha-corpo").innerHTML = `
+    <div class="novo-tema-campo">
+      <label>Nome da campanha<input type="text" id="m-tema-nome" placeholder="Ex.: Natal Mix" autocomplete="off"></label>
+    </div>
+    <div class="campanha-linha">
+      <div class="bandeiras-campanha">
+        <span class="rotulo-bandeiras">Bandeiras que recebem a campanha</span>
+        <details id="m-bandeiras-det">
+          <summary><input type="checkbox" id="m-band-todas" checked> <span>Todas as bandeiras</span></summary>
+          <div class="bandeiras-lista">
+            ${CONFIG.bandeiras.map(b => `<label><input type="checkbox" class="m-band" value="${esc(b)}" checked> ${esc(nomeExibicao(b))}</label>`).join("")}
+          </div>
+        </details>
+      </div>
+      <div id="m-previa-tema" class="previa-tema">Digite o nome da campanha para ver os nomes de arquivo aceitos.</div>
+    </div>`;
+  $("campanha-rodape").innerHTML = `
+    <button type="button" class="discreto" id="m-cancelar-tema">Cancelar</button>
+    <button type="button" id="m-criar-tema">Criar campanha</button>`;
+  $("m-tema-nome").oninput = atualizarPreviaTema;
+  $("m-band-todas").onclick = e => e.stopPropagation();
+  $("m-band-todas").onchange = () => {
+    const marcar = $("m-band-todas").checked;
+    document.querySelectorAll("#campanha-corpo .m-band").forEach(c => { c.checked = marcar; });
+    atualizarPreviaTema();
+  };
+  document.querySelectorAll("#campanha-corpo .m-band").forEach(c => {
+    c.onchange = () => { atualizarTodasBandeiras(); atualizarPreviaTema(); };
+  });
+  $("m-cancelar-tema").onclick = fecharCampanha;
+  $("m-criar-tema").onclick = criarNovoTema;
+  $("overlay-campanha").classList.add("visivel");
+  $("m-tema-nome").focus();
+}
+function criarNovoTema() {
+  const nome = $("m-tema-nome").value.trim();
+  const slug = slugDoNome(nome);
+  if (!nome || !slug) { mostrarPopup("vermelho", "Digite um nome com letras ou números."); return; }
+  if (CONFIG.temas.some(t => t.slug === slug)) { mostrarPopup("vermelho", "Já existe um tema com esse nome."); return; }
+  const bandeiras = bandeirasSelecionadas();
+  if (!bandeiras.length) { mostrarPopup("vermelho", "Marque ao menos uma bandeira."); return; }
+  const extras = [...carregarTemasExtras(), { nome, slug, bandeiras }];
+  try { localStorage.setItem(TEMAS_EXTRAS_KEY, JSON.stringify(extras)); }
+  catch (e) { mostrarPopup("vermelho", "Não foi possível salvar o tema neste navegador."); return; }
+  CONFIG.temas.push({ nome, slug, bandeiras });
+  fecharCampanha();
+  cadastroAberto = true;
+  atualizarTemas(true);
+  atualizarCaixasSelect();
+  atualizarListaTesteiras();
+  renderizar(false);
+  mostrarPopup("azul", `Campanha "${esc(nome)}" criada. Envie as artes com os nomes de arquivo indicados.`);
+}
+
+
+$("gerenciar-temas").onclick = e => {
+  const btnExcluir = e.target.closest("button[data-excluir]");
+  const btnRestaurar = e.target.closest("button[data-restaurar]");
+  if (btnExcluir) {
+    const t = CONFIG.temas.find(x => x.slug === btnExcluir.dataset.excluir);
+    if (!t) return;
+    if (!confirm(`Excluir o tema "${t.nome}" da lista? As artes dele continuam salvas e podem ser restauradas depois.`)) return;
+    salvarTemasOcultos([...carregarTemasOcultos(), t.slug]);
+  } else if (btnRestaurar) {
+    salvarTemasOcultos(carregarTemasOcultos().filter(s => s !== btnRestaurar.dataset.restaurar));
+  } else return;
+  atualizarTemas(true);
+  atualizarCaixasSelect();
+  atualizarListaTesteiras();
+  renderizar(false);
+};
+
+// ===== VALIDADE DA OFERTA (lida do nome da planilha ou digitada; é opcional) =====
+// null = usar a da planilha; "" = sem validade; texto = validade digitada
+let validadeManual = null;
+function paraDataBr(iso) { const [a, m, d] = iso.split("-"); return `${d}/${m}/${a}`; }
+function abrirModalValidade() {
+  const atual = validadeAtual.match(/(\d{2})\/(\d{2})\/(\d{4}) a (\d{2})\/(\d{2})\/(\d{4})/);
+  const ini = atual ? `${atual[3]}-${atual[2]}-${atual[1]}` : "";
+  const fim = atual ? `${atual[6]}-${atual[5]}-${atual[4]}` : "";
+  $("modal-titulo").textContent = "Validade da oferta";
+  $("modal-corpo").innerHTML = `
+    <div class="div-nota">Deixe as datas em branco para o cartaz sair sem a validade. Quando estiverem preenchidas, substituem a data lida do nome da planilha.</div>
+    <div class="form-grid">
+      <label>Início<input type="date" id="val-ini" value="${ini}"></label>
+      <label>Fim<input type="date" id="val-fim" value="${fim}"></label>
+    </div>`;
+  $("modal-rodape").style.display = "flex";
+  $("modal-rodape").innerHTML = `
+    <button type="button" class="discreto" id="val-automatica">Usar a da planilha</button>
+    <button type="button" class="discreto" id="val-sem">Sem validade</button>
+    <button type="button" id="val-salvar">Salvar</button>`;
+  $("val-automatica").onclick = () => { validadeManual = null; fecharModal(); renderizar(false); };
+  $("val-sem").onclick = () => { validadeManual = ""; fecharModal(); renderizar(false); };
+  $("val-salvar").onclick = () => {
+    const i = $("val-ini").value, f = $("val-fim").value;
+    if (!i && !f) validadeManual = "";
+    else if (i && f) {
+      if (f < i) { mostrarPopup("vermelho", "A data final é anterior à data inicial."); return; }
+      validadeManual = `${paraDataBr(i)} a ${paraDataBr(f)}`;
+    } else { mostrarPopup("vermelho", "Preencha as duas datas ou deixe ambas em branco."); return; }
+    fecharModal();
+    renderizar(false);
+  };
+  abrirModal("larga");
+}
+
+// ===== CARTÃO (uma função para prévia, visualização e cartaz) =====
+let validadeAtual = "";
+
+function cartaoHtml(c, tipo, x, y, W, H, src) {
+  const e = ESTILO[tipo];
+  const larguraPx = W * MM;
+  const px = pct => (pct / 100) * larguraPx + "px";
+
+  const bg = src ? `<div class="arte" style="background-image:url('${src}');height:calc(100% + 2.5mm)"></div>` : "";
+  const nome = `<div class="txt nome" style="top:${e.nome.top}%;height:${e.nome.h}%;font-size:${px(e.nome.fs)};font-weight:${e.nome.w}">${esc(c.produto)}</div>`;
+  const desc = `<div class="txt desc" style="top:${e.desc.top}%;height:${e.desc.h}%;font-size:${px(e.desc.fs)};font-weight:${e.desc.w}">${esc(c.descricao)}</div>`;
+  const grp = `<div class="grp" style="left:0;right:0;justify-content:center;top:calc(64.6% - .85em);font-size:${px(e.grp.fs)}"><span class="rs" style="position:absolute;left:${e.rs.left}%;top:${e.rs.top}em;font-size:${e.rs.fs}em">R$</span><span class="num">${c.preco}</span></div>`;
+  const un = `<div class="un" style="font-size:${px(e.un.fs)}">${esc(c.unidade)}</div>`;
+  const valid = validadeAtual
+    ? `<div class="valid" style="left:${e.valid.left}%;top:${e.valid.top}%;font-size:${px(e.valid.fs)}">Oferta válida de ${esc(validadeAtual)}</div>`
+    : "";
+  const cod = `<div class="cod" style="right:${e.cod.right}%;top:${e.cod.top}%;font-size:${px(e.cod.fs)};font-weight:${e.cod.w}">CÓD. ${esc(c.codigo)}</div>`;
+
+  return `<div class="cartao ${tipo}" data-max="${e.max}"
+      style="left:${x}mm;top:${y}mm;width:${W}mm;height:${H}mm">
+    ${bg}${nome}${desc}${grp}${un}${valid}${cod}
+  </div>`;
+}
+
+function folhaHtml(fmt, itens, src) {
+  const f = FORMATOS[fmt];
+  let conteudo = "";
+  if (fmt === "A6H") {
+    const pos = [[9.5, 13], [150.5, 13], [9.5, 107], [150.5, 107]];
+    conteudo = itens.map((c, i) => cartaoHtml(c, "h", pos[i][0], pos[i][1], 137, 90, src)).join("");
+  } else if (fmt === "A4H") {
+    conteudo = cartaoHtml(itens[0], "h", 0, 0, 297, 210, src);
+  } else if (fmt === "A5V") {
+    conteudo = itens.map((c, i) => cartaoHtml(c, "v", i * 150.5, 0, 146.5, 210, src)).join("");
+  } else {
+    conteudo = cartaoHtml(itens[0], "v", 0, 0, 210, 297, src);
+  }
+  return `<section style="position:relative;overflow:hidden;width:${f.w}mm;height:${f.h}mm;background:#fff">${conteudo}</section>`;
+}
+
+function htmlFolhas(cartoes, fmt, src) {
+  const itens = cartoes.length ? cartoes : EXEMPLOS;
+  const n = FORMATOS[fmt].porFolha;
+  const folhas = [];
+  for (let i = 0; i < itens.length; i += n) folhas.push(folhaHtml(fmt, itens.slice(i, i + n), src));
+  return folhas;
+}
+
+function ajustarTudo(raiz, previa = false) {
+  raiz.querySelectorAll(".cartao").forEach(card => {
+    const cw = card.offsetWidth;
+    const max = parseFloat(card.dataset.max) * cw;
+    const grp = card.querySelector(".grp");
+    const num = card.querySelector(".num");
+    const un = card.querySelector(".un");
+
+    let fs = parseFloat(getComputedStyle(grp).fontSize);
+    let n = 0;
+    while (num.offsetWidth > max && fs > 4 && n < 200) {
+      fs *= 0.97;
+      grp.style.fontSize = fs + "px";
+      n++;
+    }
+
+    // Cartaz vertical: preço com 3 dígitos (ex.: 9,99) fica um pouco menor, para não parecer maior que os demais
+    if (card.classList.contains("v") && num.textContent.replace(/\D/g, "").length <= 3) {
+      grp.style.fontSize = (parseFloat(getComputedStyle(grp).fontSize) * 0.8) + "px";
+    }
+
+    card.querySelectorAll(".txt").forEach(el => {
+      let f = parseFloat(getComputedStyle(el).fontSize);
+      el.style.fontSize = f + "px";
+      let k = 0;
+      while (el.scrollHeight > el.clientHeight + 1 && f > 4 && k < 200) {
+        f *= 0.96;
+        el.style.fontSize = f + "px";
+        k++;
+      }
+    });
+
+    // Computador (tela acima de 700px): o preço fica sempre na mesma altura, mesmo quando a fonte é reduzida.
+    // No celular (700px ou menos) o cálculo continua igual ao anterior.
+    if (window.innerWidth > 700) {
+      const fsAtual = parseFloat(getComputedStyle(grp).fontSize);
+      // topo da caixa = topo desejado dos algarismos (54% da altura) menos a folga da fonte acima deles
+      grp.style.top = (card.offsetHeight * 0.54 - 0.1585 * fsAtual) + "px";
+    }
+    // Só na prévia: o preço nunca fica em cima da descrição secundária (o PDF final não usa isso)
+    if (previa) {
+      const d = card.querySelector(".txt.desc");
+      if (d) {
+        const fimDesc = d.offsetTop + d.offsetHeight;
+        const topoNum = grp.offsetTop + num.offsetTop;
+        const minimo = fimDesc + cw * 0.02;
+        if (topoNum < minimo) grp.style.top = (grp.offsetTop + (minimo - topoNum)) + "px";
+      }
+    }
+    const nTop = grp.offsetTop + num.offsetTop;
+    const nLeft = grp.offsetLeft + num.offsetLeft;
+    // "R$" alinhado à altura do meio do número, sempre na mesma margem esquerda
+    const rs = grp.querySelector(".rs");
+    // "R$" na altura do meio do primeiro número, com uma pequena distância da borda esquerda
+    rs.style.top = (num.offsetTop + num.offsetHeight / 2 - rs.offsetHeight / 2) + "px";
+    rs.style.left = (cw * 0.035) + "px";
+    // Unidade alinhada à direita do número, abaixo dele, sem encostar na vírgula
+    un.style.top = (nTop + num.offsetHeight * 1.2) + "px";
+    un.style.left = (nLeft + num.offsetWidth - un.offsetWidth - cw * 0.03) + "px";
+  });
+}
+
+// ===== PRÉVIA =====
+let previaFolhas = [];
+let previaFmt = "";
+let previaPagina = 0;
+let manterPagina = false;
+
+function ajustarEscala() {
+  const wrap = $("previa-wrap");
+  const largura = wrap.clientWidth, altura = wrap.clientHeight;
+  if (!largura || !altura) return;
+  const f = FORMATOS[$("formato").value] || FORMATOS[FORMATO_PADRAO];
+  const W = f.w * MM, H = f.h * MM;
+  const lista = wrap.classList.contains("lista");
+  const s = lista ? Math.min(1, (largura - 8) / W) : Math.min(1, largura / W, altura / H);
+  const sw = W * s, sh = H * s;
+  const escala = $("previa-escala");
+  escala.style.width = sw + "px";
+  escala.style.height = lista ? "auto" : sh + "px";
+  escala.querySelectorAll(".folha-previa").forEach(el => {
+    el.style.width = sw + "px";
+    el.style.height = sh + "px";
+    const sec = el.firstElementChild;
+    sec.style.width = W + "px";
+    sec.style.height = H + "px";
+    sec.style.position = "absolute";
+    sec.style.top = "0";
+    sec.style.left = "0";
+    sec.style.transformOrigin = "0 0";
+    sec.style.transform = `scale(${s})`;
+  });
+}
+
+// Uma folha por vez, com Anterior e Próxima (computador e celular).
+// Computador: as folhas ficam em coluna com rolagem. Celular: a folha ocupa a área fixa da prévia.
+function montarPrevia() {
+  const wrap = $("previa-wrap");
+  const lista = window.innerWidth > 700;
+  wrap.classList.toggle("lista", lista);
+  const total = previaFolhas.length;
+  previaPagina = Math.min(Math.max(previaPagina, 0), total - 1);
+  $("previa-escala").innerHTML = `<div class="folha-previa">${previaFolhas[previaPagina]}</div>`;
+  $("previa-nav").classList.toggle("visivel", total > 1);
+  $("previa-pagina").textContent = `${previaPagina + 1} de ${total}`;
+  $("previa-anterior").disabled = previaPagina <= 0;
+  $("previa-proxima").disabled = previaPagina >= total - 1;
+  ajustarEscala();
+  $("previa-escala").querySelectorAll(".folha-previa").forEach(el => ajustarTudo(el, true));
+  // Cada cartão da prévia leva a linha do item, para abrir a edição só dele
+  const listaCartoes = resultadoAtual ? resultadoAtual.cartoes : [];
+  const inicio = previaPagina * FORMATOS[previaFmt].porFolha;
+  $("previa-escala").querySelectorAll(".folha-previa .cartao").forEach((el, j) => {
+    const c = listaCartoes[inicio + j];
+    if (c && c.linha !== undefined) el.dataset.linha = c.linha;
+  });
+}
+$("previa-escala").addEventListener("click", e => {
+  const cartao = e.target.closest(".cartao[data-linha]");
+  if (cartao) abrirEdicao(Number(cartao.dataset.linha), "previa");
+});
+$("previa-anterior").onclick = () => { previaPagina--; montarPrevia(); };
+$("previa-proxima").onclick = () => { previaPagina++; montarPrevia(); };
+
+window.addEventListener("resize", () => { if (previaFolhas.length) montarPrevia(); else ajustarEscala(); });
+window.addEventListener("load", ajustarEscala);
+
+async function desenharPrevia() {
+  atualizarCaixasSelect();
+  atualizarAviso();
+  const slug = $("tema").value;
+  const bandeira = $("bandeira").value;
+  const fmt = $("formato").value || FORMATO_PADRAO;
+  const f = FORMATOS[fmt];
+  const src = await arteParaFormato(slug, bandeira, fmt);
+  testeiraOk = !!src;
+
+  const cartoes = resultadoAtual ? resultadoAtual.cartoes : [];
+  previaFmt = fmt;
+  // A prévia mede o texto só depois que a fonte carregou, igual ao PDF; senão usa a fonte reserva e desalinha
+  await document.fonts.ready;
+  previaFolhas = htmlFolhas(cartoes, fmt, src);
+  if (manterPagina) manterPagina = false; else previaPagina = 0;
+  montarPrevia();
+
+  const total = cartoes.length;
+  const nFolhas = Math.ceil(total / f.porFolha);
+  $("texto-previa").textContent = total
+    ? `Serão feitos ${total} ${total === 1 ? "item" : "itens"} em ${nFolhas} ${nFolhas === 1 ? "folha" : "folhas"} (${f.nome})`
+    : `Prévia: ${f.nome} (exemplo)`;
+  $("aviso-testeira").textContent = (!slug || !bandeira) ? ""
+    : (!src ? `Falta a arte deste tema para ${nomeExibicao(bandeira)} em ${fmt}.` : "");
+  montarAcoes();
+  $("btn-editar").disabled = !itensAtuais.length;
+  $("btn-folha-teste").disabled = !(cartoes.length && testeiraOk);
+}
+
+// ===== CARTAZ (PDF) =====
+function mostrarProgresso(texto, pct) {
+  $("caixa-pdf-texto").textContent = texto;
+  $("caixa-pdf-barra").style.width = pct + "%";
+  $("caixa-pdf-pct").textContent = Math.round(pct) + "%";
+}
+function ocultarProgresso() { $("overlay-pdf").classList.remove("visivel"); }
+
+let pdfCancelado = false;
+$("caixa-pdf-cancelar").onclick = () => {
+  pdfCancelado = true;
+  ocultarProgresso();
+  mostrarPopup("azul", "Geração do cartaz cancelada.");
+};
+
+const proximoQuadro = () => new Promise(r => requestAnimationFrame(() => setTimeout(r, 40)));
+
+async function baixarPdf(cartoes, nomeArquivo, botao, reiniciar = true) {
+  if (!window.jspdf || typeof html2canvas === "undefined") {
+    mostrarPopup("vermelho", "As bibliotecas de PDF não carregaram. Verifique a conexão e recarregue a página.");
+    return;
+  }
+  const fmt = $("formato").value || FORMATO_PADRAO;
+  const f = FORMATOS[fmt];
+  const src = await arteParaFormato($("tema").value, $("bandeira").value, fmt);
+  if (!src) {
+    mostrarPopup("vermelho", "A arte deste tema para este formato não foi encontrada. Cadastre as artes na engrenagem.");
+    return;
+  }
+
+  const folhas = htmlFolhas(cartoes, fmt, src);
+  // Textos são capturados sem a arte; a arte original entra no PDF direto, sem passar pela captura
+  const folhasTexto = htmlFolhas(cartoes, fmt, null);
+  const totalItens = cartoes.length;
+  const totalFolhas = folhas.length;
+  const textoInfo = `Criando ${totalItens} ${totalItens === 1 ? "item" : "itens"} em ${totalFolhas} ${totalFolhas === 1 ? "folha" : "folhas"}`;
+
+  botao.disabled = true;
+  pdfCancelado = false;
+  mostrarProgresso(`${textoInfo}...`, 0);
+  $("overlay-pdf").classList.add("visivel");
+
+  await carregarImagem(src);
+  await carregarFontes();
+
+  const area = document.createElement("div");
+  area.id = "area-pdf-captura";
+  area.style.width = f.w + "mm";
+  area.style.height = f.h + "mm";
+  // Fora da tela: a área só serve para a captura, então não aparece atrás da barra de progresso
+  area.style.left = "-100000px";
+  document.body.appendChild(area);
+  // Na captura dos textos os cartões ficam transparentes, para a arte original aparecer por baixo
+  const estiloTransparente = document.createElement("style");
+  estiloTransparente.textContent = "#area-pdf-captura section, #area-pdf-captura .cartao{background:transparent !important}";
+  document.head.appendChild(estiloTransparente);
+
+  try {
+    const { jsPDF } = window.jspdf;
+    const pdf = new jsPDF({ orientation: f.orient, unit: "mm", format: "a4" });
+
+    for (let i = 0; i < totalFolhas; i++) {
+      if (pdfCancelado) break;
+      mostrarProgresso(`${textoInfo} (folha ${i + 1} de ${totalFolhas})...`, (i / totalFolhas) * 90);
+
+      area.innerHTML = folhasTexto[i];
+      // Mede e ajusta os textos só depois que a fonte estiver carregada, para não usar a fonte reserva
+      await document.fonts.ready;
+      ajustarTudo(area);
+      await proximoQuadro();
+
+      const el = area.firstElementChild;
+      // Posição e tamanho de cada cartão, em mm, dentro da folha
+      const origem = el.getBoundingClientRect();
+      const posicoes = [...el.querySelectorAll(".cartao")].map(c => {
+        const r = c.getBoundingClientRect();
+        return { x: (r.left - origem.left) / MM, y: (r.top - origem.top) / MM, w: r.width / MM, h: r.height / MM };
+      });
+      const canvas = await html2canvas(el, {
+        scale: 3,
+        backgroundColor: null,
+        logging: false,
+        useCORS: true,
+        width: el.offsetWidth,
+        height: el.offsetHeight,
+        windowWidth: el.offsetWidth,
+        windowHeight: el.offsetHeight,
+        scrollX: 0,
+        scrollY: 0
+      });
+
+      if (i > 0) pdf.addPage("a4", f.orient);
+      // Arte original em resolução total; a área segue o cartão (o excedente de 2,5 mm é cortado, como na prévia)
+      // O excedente de 2,5 mm embaixo do cartão é coberto de branco (é o mesmo fundo da folha)
+      posicoes.forEach(p => {
+        pdf.addImage(src, "PNG", p.x, p.y, p.w, p.h + 2.5);
+        pdf.setFillColor(255, 255, 255);
+        pdf.rect(p.x, p.y + p.h, p.w, 2.5, "F");
+      });
+      // Textos por cima, com fundo transparente
+      pdf.addImage(canvas.toDataURL("image/png"), "PNG", 0, 0, f.w, f.h);
+      mostrarProgresso(`${textoInfo} (folha ${i + 1} de ${totalFolhas})...`, ((i + 1) / totalFolhas) * 90);
+    }
+
+    if (pdfCancelado) return;
+    mostrarProgresso(`${textoInfo}. Salvando arquivo...`, 95);
+    pdf.save(`${nomeArquivo}.pdf`);
+    mostrarProgresso("Cartaz criado e baixado!", 100);
+    await new Promise(r => setTimeout(r, 800));
+    if (reiniciar) reiniciarTela();
+  } catch (e) {
+    console.error(e);
+    mostrarPopup("vermelho", `Não foi possível gerar o PDF: ${esc(e && e.message ? e.message : e)}. Tente novamente.`);
+  } finally {
+    area.remove();
+    estiloTransparente.remove();
+    ocultarProgresso();
+    botao.disabled = false;
+  }
+}
+
+// ===== LEITURA DA PLANILHA =====
+
+// Prioridade de um cabeçalho para um campo (-1 = não serve para o campo)
+function rankCampo(campo, k) {
+  if (campo.id === "principal") {
+    const i = APELIDOS.principal.indexOf(k);
+    if (i >= 0) return i;
+    if (/^[A-Z] DESCRICAO$/.test(k)) return 10;
+    return -1;
+  }
+  return APELIDOS[campo.id].indexOf(k);
+}
+
+// Acha o cabeçalho pelos nomes conhecidos (primeiras 30 linhas).
+// Se um campo tiver mais de um candidato, vence o de maior prioridade (DESCRICAO antes de DESCRICAO_CADASTRO).
+function acharCabecalho(matriz) {
+  let melhor = null;
+  const limite = Math.min(matriz.length, 30);
+  for (let i = 0; i < limite; i++) {
+    const cab = matriz[i].map(norm);
+    const colunas = {}, ranks = {};
+    cab.forEach((h, j) => {
+      const k = chave(h);
+      if (!k) return;
+      CAMPOS.forEach(c => {
+        const r = rankCampo(c, k);
+        if (r < 0) return;
+        if (colunas[c.id] === undefined || r < ranks[c.id]) { colunas[c.id] = j; ranks[c.id] = r; }
+      });
+    });
+    const achados = Object.keys(colunas).length;
+    if (achados && (!melhor || achados > melhor.achados)) melhor = { linha: i, cab, colunas, achados };
+  }
+  return melhor;
+}
+
+// Quando nenhum nome conhecido aparece: a linha com mais textos (não números) é tratada como cabeçalho
+function cabecalhoPorConteudo(matriz) {
+  let melhor = null, qtdMelhor = 0;
+  const limite = Math.min(matriz.length, 30);
+  for (let i = 0; i < limite; i++) {
+    const cab = matriz[i].map(norm);
+    const qtd = cab.filter(h => h !== "" && isNaN(lerPreco(h)) && !/^\d+$/.test(h)).length;
+    if (qtd > qtdMelhor) { qtdMelhor = qtd; melhor = i; }
+  }
+  if (melhor === null || qtdMelhor < 2) return null;
+  return { linha: melhor, cab: matriz[melhor].map(norm), colunas: {}, achados: 0 };
+}
+
+function escolherAba(wb) {
+  let escolhida = null;
+  for (const nome of wb.SheetNames) {
+    const matriz = XLSX.utils.sheet_to_json(wb.Sheets[nome], { header: 1, defval: "" });
+    const cab = acharCabecalho(matriz);
+    if (!cab) continue;
+    const faltam = CAMPOS.filter(c => c.obrig && !(c.id in cab.colunas)).length;
+    const cand = { aba: nome, matriz, ...cab, faltam };
+    if (!escolhida || faltam < escolhida.faltam || (faltam === escolhida.faltam && cab.achados > escolhida.achados)) escolhida = cand;
+    if (faltam === 0) break;
+  }
+  if (!escolhida) {
+    for (const nome of wb.SheetNames) {
+      const matriz = XLSX.utils.sheet_to_json(wb.Sheets[nome], { header: 1, defval: "" });
+      const cab = cabecalhoPorConteudo(matriz);
+      if (cab) {
+        escolhida = { aba: nome, matriz, ...cab, faltam: CAMPOS.filter(c => c.obrig).length };
+        break;
+      }
+    }
+  }
+  return escolhida;
+}
+
+// ===== RECONHECIMENTO DAS COLUNAS PELO CONTEÚDO =====
+const REGEX_MEDIDA = /\b\d+([.,]\d+)?\s*(ML|L|LT|G|GR|GRS|GRAMAS?|KG|UN|CX|UND|LITROS?)\b|\b(LATA|GARRAFA|LONG NECK|PET|SACHE|CAIXA|PACOTE)\b/;
+
+function perfilColuna(linhas, j, cabecalho) {
+  const brutos = [];
+  linhas.forEach(r => {
+    const v = r[j];
+    if (v === "" || v === null || v === undefined) return;
+    if (norm(v) === "") return;
+    brutos.push(v);
+  });
+  const n = brutos.length;
+  if (!n) return null;
+  const textos = brutos.map(v => norm(v));
+  const distintos = new Set(textos.map(chave)).size;
+  const media = textos.reduce((s, t) => s + t.length, 0) / n;
+  const inteiros = textos.filter(t => /^\d+$/.test(t)).length / n;
+  const decimais = brutos.filter(v =>
+    (typeof v === "number" && !Number.isInteger(v)) ||
+    /^(R\$\s*)?\d{1,3}(\.\d{3})*,\d{1,2}$|^(R\$\s*)?\d+,\d{1,2}$|^(R\$\s*)?\d+\.\d{1,2}$/i.test(norm(v)) ||
+    /^\d+\.\d{4,}$/.test(norm(v))
+  ).length / n;
+  const somenteNumeros = brutos.filter(v => typeof v === "number" || /^[\d.,\sR$]+$/.test(norm(v))).length / n;
+  const medidas = textos.filter(t => REGEX_MEDIDA.test(chave(t))).length / n;
+  const nums = brutos.map(lerPreco).filter(x => !isNaN(x));
+  const mediaValor = nums.length ? nums.reduce((s, x) => s + x, 0) / nums.length : NaN;
+  return {
+    n, distintos, repeticao: 1 - distintos / n, media, inteiros,
+    numericos: decimais, somenteNumeros, medidas, mediaValor,
+    cabecalho: chave(cabecalho || "")
+  };
+}
+
+function inferirColunas(escolha, colunas) {
+  const linhas = escolha.matriz.slice(escolha.linha + 1);
+  const tomados = new Set(Object.values(colunas));
+  const livres = escolha.cab.map((h, j) => j).filter(j => escolha.cab[j] !== "");
+  const perfis = new Map();
+  livres.forEach(j => perfis.set(j, perfilColuna(linhas, j, escolha.cab[j])));
+  const textual = p => p && p.numericos < 0.5 && p.somenteNumeros < 0.5;
+  const sug = {};
+
+  const escolhe = (campo, pontuar, minimo) => {
+    if (colunas[campo] !== undefined) return;
+    let melhor = null, nota = -Infinity;
+    livres.forEach(j => {
+      if (tomados.has(j)) return;
+      const p = perfis.get(j);
+      if (!p) return;
+      const s = pontuar(p, j) - j * 0.001;
+      if (s > nota) { nota = s; melhor = j; }
+    });
+    if (melhor !== null && nota >= minimo) { sug[campo] = melhor; tomados.add(melhor); }
+  };
+
+  escolhe("seq", p => p.inteiros >= 0.8 && !p.cabecalho.match(NAO_PRECO) ? p.inteiros + p.distintos / p.n : -Infinity, 1.5);
+
+  const candidatasPreco = [];
+  livres.forEach(j => {
+    const p = perfis.get(j);
+    if (!p || tomados.has(j)) return;
+    if (p.cabecalho.match(NAO_PRECO)) return;
+    if (p.numericos >= 0.5 || p.somenteNumeros >= 0.8) candidatasPreco.push({ j, media: p.mediaValor });
+  });
+  if (candidatasPreco.length && colunas.preco === undefined) {
+    candidatasPreco.sort((a, b) => a.media - b.media);
+    const escolhida = candidatasPreco[0].j;
+    sug.preco = escolhida;
+    tomados.add(escolhida);
+  }
+
+  escolhe("embalagem", p => textual(p) && p.distintos <= 8 && p.media <= 10 ? 1 + p.repeticao : -Infinity, 1.5);
+
+  escolhe("loja", p => {
+    if (!textual(p) || p.distintos < 2) return -Infinity;
+    let bonus = 0;
+    if (p.cabecalho.includes("CLUSTER")) bonus += 3;
+    if (p.cabecalho.includes("FILIAL")) bonus -= 3;
+    return p.repeticao * 2 + bonus;
+  }, 1);
+
+  escolhe("categoria", p => textual(p) && p.distintos >= 2 && p.distintos <= 40 ? p.repeticao * 2 : -Infinity, 1);
+
+  escolhe("principal", p => textual(p) && p.medidas < 0.3 ? (1 - p.medidas) * 2 - p.media / 50 : -Infinity, 0.5);
+
+  // A secundária não é adivinhada: sem coluna com esse nome, a descrição única é separada (ver separarDescricao)
+
+  return sug;
+}
+
+function lerPlanilha(p) {
+  if (p.wbPronto) {
+    p.cache = { escolha: escolherAba(p.wbPronto), escolhas: {}, validade: "", tema: "", nomeArquivo: p.nome, inferidas: [], usadas: [] };
+    return Promise.resolve();
+  }
+  return new Promise((resolve, reject) => {
+    const leitor = new FileReader();
+    leitor.onload = e => {
+      try {
+        const wb = XLSX.read(e.target.result, { type: "array" });
+        p.cache = {
+          escolha: escolherAba(wb),
+          escolhas: {},
+          validade: validadeDoNome(p.nome),
+          tema: temaDoNome(p.nome),
+          nomeArquivo: p.nome.replace(/\.xlsx$/i, "").replace(/[\\/:*?"<>|]/g, "-"),
+          inferidas: [],
+          usadas: []
+        };
+        resolve();
+      } catch (err) { reject(err); }
+    };
+    leitor.onerror = () => reject(leitor.error);
+    leitor.readAsArrayBuffer(p.file);
+  });
+}
+
+function lojasDaPlanilha(escolha, colunas) {
+  const vistos = new Set();
+  const lista = [];
+  escolha.matriz.slice(escolha.linha + 1).forEach(row => {
+    const seq = codigoDe(row[colunas.seq]);
+    const loja = norm(row[colunas.loja]);
+    if (!seq || !loja) return;
+    const k = chave(loja);
+    if (!vistos.has(k)) { vistos.add(k); lista.push(loja); }
+  });
+  return lista.sort((a, b) => a.localeCompare(b, "pt-BR"));
+}
+
+// ===== PROCESSAMENTO =====
+const PALAVRAS_EXCLUIDAS = CONFIG.descricaoExcluida.map(chave);
+function palavraExcluida(texto) {
+  const t = chave(texto);
+  return PALAVRAS_EXCLUIDAS.find(p => new RegExp(`(^|\\s)${p}(?=\\s|$)`).test(t)) || null;
+}
+const codigoDe = v => norm(v).replace(/^0+(?=\d)/, "");
+function detectarBandeira(loja) {
+  const k = chave(loja);
+  const achadas = CONFIG.bandeiras.filter(b => k.includes(chave(b)));
+  return achadas.length === 1 ? achadas[0] : "";
+}
+
+function pesoKgDaDescricao(texto) {
+  const m = String(texto || "").match(/(\d+(?:[.,]\d+)?)\s*KG\b/i);
+  return m ? parseFloat(m[1].replace(",", ".")) : 0;
+}
+
+function podeIncluir(r) {
+  return !!r.principal && !isNaN(r.preco);
+}
+
+// Agrupamento de similares: mesma descrição, mesma descrição 2 e mesmo preço.
+//  - Mesmo código repetido dentro do grupo: POSSÍVEL ERRO (Atenção), fora do cartão e da exportação
+//  - Códigos diferentes: o primeiro item sem erro é o representante; os demais viram "similar"
+//    (fora do cartão e da exportação; o representante mostra quantos similares tem)
+//  - Preço ou descrição 2 diferentes: produtos diferentes
+// ===== TRATAMENTOS DE ERRO (respostas do usuário, valem para as próximas planilhas) =====
+// Chave: SEQPRODUTO + tipo do erro. Valor: "incluir" ou "fora".
+const TRATAMENTOS_KEY = "splash-tratamentos-v1";
+function carregarTratamentos() {
+  try { const v = JSON.parse(localStorage.getItem(TRATAMENTOS_KEY) || "{}"); return v && typeof v === "object" ? v : {}; }
+  catch (e) { return {}; }
+}
+function salvarTratamento(chaveT, acao) {
+  const m = carregarTratamentos();
+  if (acao) m[chaveT] = acao; else delete m[chaveT];
+  try { localStorage.setItem(TRATAMENTOS_KEY, JSON.stringify(m)); }
+  catch (e) { mostrarPopup("vermelho", "Não foi possível salvar a regra neste navegador."); }
+}
+// Texto novo do erro -> chave antiga, para as regras já salvas continuarem valendo
+const CHAVES_ANTIGAS = [
+  ["mesmo código, nome", "CODIGO_DUPLICADO_EM_GRUPO"],
+  ["Código repetido", "SEQPRODUTO repetido"],
+  ["Nome do produto em branco", "DESCRIÇÃO vazia"],
+  ["Preço ausente ou inválido", "sem preço válido"]
+];
+function assinaturaErros(motivos) {
+  return motivos.map(m => {
+    const antiga = CHAVES_ANTIGAS.find(([novo]) => m.startsWith(novo));
+    return antiga ? antiga[1] : m;
+  }).sort().join(" + ");
+}
+
+function validarLinhas(escolha, colunas, loja, aplicarEdits) {
+  const temLoja = colunas.loja !== undefined;
+  const temSecundaria = colunas.secundaria !== undefined;
+  const filtrarLoja = temLoja && loja !== SEM_LOJA;
+  const lojaChave = chave(loja);
+  const validados = carregarValidados();
+  const tratamentos = carregarTratamentos();
+  const regs = [];
+
+  escolha.matriz.slice(escolha.linha + 1).forEach((row, i) => {
+    const linha = escolha.linha + 2 + i;
+    const pega = id => (colunas[id] === undefined ? "" : row[colunas[id]] ?? "");
+    if (filtrarLoja && chave(pega("loja")) !== lojaChave) return;
+
+    const seqOrig = codigoDe(pega("seq"));
+    if (!seqOrig) return;
+
+    // Planilha sem coluna de secundária: a descrição única é separada (produto + marca | o restante)
+    let principalTxt = norm(pega("principal")), secundariaTxt = norm(pega("secundaria"));
+    if (!temSecundaria && principalTxt) {
+      const sep = separarDescricao(principalTxt);
+      if (sep) { principalTxt = sep.principal; secundariaTxt = sep.secundaria; }
+    }
+
+    const r = {
+      linha,
+      seq: seqOrig,
+      loja: temLoja ? norm(pega("loja")) : "",
+      categoria: norm(pega("categoria")),
+      principal: principalTxt,
+      secundaria: secundariaTxt,
+      unidade: norm(pega("embalagem")),
+      precoBruto: pega("preco"),
+      preco: lerPreco(pega("preco")),
+      status: "ok",
+      motivos: [],
+      alertas: [],
+      validado: false,
+      editado: false,
+      similares: [],
+      similarDe: null
+    };
+
+    const ed = aplicarEdits ? planilha.edits.get(linha) : null;
+    if (ed) {
+      r.seq = codigoDe(ed.seq);
+      r.categoria = ed.categoria;
+      r.principal = ed.principal;
+      r.secundaria = ed.secundaria;
+      r.unidade = ed.unidade;
+      r.precoBruto = ed.precoBruto;
+      r.preco = lerPreco(ed.precoBruto);
+      r.editado = true;
+    }
+    regs.push(r);
+
+    if (chave(r.categoria) === chave(CONFIG.categoriaExcluida)) {
+      r.status = "excluido";
+      r.motivos = ["categoria de devolução: não entra no cartaz"];
+      return;
+    }
+    const palavra = palavraExcluida(`${r.principal} ${r.secundaria}`);
+    if (palavra) {
+      r.status = "excluido";
+      r.motivos = [`nome contém "${palavra}": não entra no cartaz`];
+      return;
+    }
+    if (!r.principal) r.motivos.push("Nome do produto em branco");
+    if (isNaN(r.preco)) r.motivos.push("Preço ausente ou inválido");
+  });
+
+  // Cópias idênticas do mesmo produto na mesma loja (mesmo código, descrição, descrição secundária e preço),
+  // que só diferem na categoria, contam como uma linha só: fica a primeira e as demais são ignoradas.
+  const copias = new Map();
+  regs.forEach(r => {
+    if (r.status !== "ok" || !r.principal || isNaN(r.preco)) return;
+    const k = [chave(r.loja), r.seq, chave(r.principal), chave(r.secundaria), r.preco.toFixed(2)].join("|");
+    if (!copias.has(k)) {
+      copias.set(k, r);
+      return;
+    }
+    r.status = "excluido";
+    r.motivos = [`repetição do produto da linha ${copias.get(k).linha}: só muda a categoria`];
+  });
+
+  // Mesmo código com nomes ou preços diferentes na mesma loja: fica o nome que mais aparece na planilha inteira.
+  // As outras linhas desse código não são impressas (aparecem na lista como "Não impresso").
+  const nomeDaLinha = (principal, secundaria, preco) => [chave(principal), chave(secundaria), isNaN(preco) ? "" : preco.toFixed(2)].join("|");
+  const valorCol = (row, id) => (colunas[id] === undefined ? "" : row[colunas[id]] ?? "");
+  const usoNaPlanilha = new Map();
+  escolha.matriz.slice(escolha.linha + 1).forEach(row => {
+    const seq = codigoDe(valorCol(row, "seq"));
+    if (!seq) return;
+    const k = `${seq}|${nomeDaLinha(norm(valorCol(row, "principal")), norm(valorCol(row, "secundaria")), lerPreco(valorCol(row, "preco")))}`;
+    usoNaPlanilha.set(k, (usoNaPlanilha.get(k) || 0) + 1);
+  });
+  const porCodigo = new Map();
+  regs.forEach(r => {
+    if (r.status === "excluido" || !r.principal || isNaN(r.preco)) return;
+    const k = `${chave(r.loja)}|${r.seq}`;
+    if (!porCodigo.has(k)) porCodigo.set(k, []);
+    porCodigo.get(k).push(r);
+  });
+  porCodigo.forEach(lista => {
+    const nomes = new Set(lista.map(r => nomeDaLinha(r.principal, r.secundaria, r.preco)));
+    if (nomes.size < 2) return;
+    let mantido = null, usoMax = -1;
+    lista.forEach(r => {
+      const uso = usoNaPlanilha.get(`${r.seq}|${nomeDaLinha(r.principal, r.secundaria, r.preco)}`) || 0;
+      if (uso > usoMax) { usoMax = uso; mantido = r; }
+    });
+    const chaveMantida = nomeDaLinha(mantido.principal, mantido.secundaria, mantido.preco);
+    lista.forEach(r => {
+      if (nomeDaLinha(r.principal, r.secundaria, r.preco) === chaveMantida) return;
+      r.naoImpresso = true;
+      r.motivos = [`não impresso: o código ${r.seq} aparece com outro nome na planilha; ficou "${mantido.principal}"`];
+    });
+  });
+
+  const validos = regs.filter(r => r.status !== "excluido" && !r.naoImpresso);
+  const grupos = new Map();
+  validos.forEach(r => {
+    if (!r.principal) return;
+    const k = [chave(r.principal), chave(r.secundaria), isNaN(r.preco) ? "" : r.preco.toFixed(2)].join("|");
+    if (!grupos.has(k)) grupos.set(k, []);
+    grupos.get(k).push(r);
+  });
+
+  grupos.forEach(grupo => {
+    if (grupo.length < 2) return;
+
+    const porSeq = new Map();
+    grupo.forEach(r => {
+      if (!porSeq.has(r.seq)) porSeq.set(r.seq, []);
+      porSeq.get(r.seq).push(r);
+    });
+    porSeq.forEach(lista => {
+      if (lista.length > 1) {
+        lista.forEach(r => r.motivos.push(`mesmo código, nome, nome secundário e preço aparecem também na linha ${lista[0].linha}`));
+      }
+    });
+
+    const rep = grupo.find(r => r.motivos.length === 0);
+    if (!rep) return;
+    grupo.forEach(r => {
+      if (r === rep || r.motivos.length) return;
+      r.similarDe = rep.linha;
+      rep.similares.push(r);
+    });
+  });
+
+  regs.forEach(r => {
+    if (r.status === "excluido") return;
+    if (r.naoImpresso) { r.status = "fora"; r.tratamentoRegra = "nao impresso"; return; }
+    if (r.similarDe) {
+      r.status = "similar";
+      r.motivos = [`parecido com o produto da linha ${r.similarDe}: mesmo nome, nome secundário e preço, com código diferente`];
+      return;
+    }
+    if (r.motivos.length) {
+      // Erro com regra salva: "incluir" (se houver preço e descrição) ou "fora"; sem regra continua em Atenção
+      r.errosOrig = r.motivos.slice();
+      r.chaveTrat = `${r.seq}|${assinaturaErros(r.motivos)}`;
+      const acao = tratamentos[r.chaveTrat];
+      if (acao === "incluir" && podeIncluir(r)) {
+        r.status = "ok";
+        r.tratamentoRegra = "incluir";
+        r.motivos = [];
+      } else if (acao === "fora") {
+        r.status = "fora";
+        r.tratamentoRegra = "fora";
+      } else {
+        r.status = "erro";
+      }
+      return;
+    }
+    const kg = pesoKgDaDescricao(`${r.principal} ${r.secundaria}`);
+    if (chave(r.unidade) === "QUILO" && kg > CONFIG.pesoAlertaKg) {
+      if (validados.has(chaveValidacao(r.seq, r.loja, r.categoria))) {
+        r.validado = true;
+      } else {
+        r.status = "alerta";
+        r.alertas.push(`o nome indica ${String(kg).replace(".", ",")} kg, mas o produto está marcado como quilo`);
+      }
+    }
+  });
+
+  return regs;
+}
+
+function listaCategorias(regs) {
+  const vistos = new Set(), lista = [];
+  regs.forEach(r => {
+    if (r.status === "excluido") return;
+    const k = chave(r.categoria);
+    if (!vistos.has(k)) { vistos.add(k); lista.push(r.categoria); }
+  });
+  return lista;
+}
+
+function contagemCategorias(regs) {
+  const m = new Map();
+  regs.forEach(r => {
+    if (r.status === "excluido") return;
+    const k = chave(r.categoria);
+    m.set(k, (m.get(k) || 0) + 1);
+  });
+  return m;
+}
+
+// Quantidade por departamento na planilha bruta: todas as linhas da loja, sem nenhum tratamento
+function contagemBruta(base) {
+  const m = new Map();
+  base.forEach(b => {
+    const k = chave(b.categoria);
+    m.set(k, (m.get(k) || 0) + 1);
+  });
+  return m;
+}
+
+// Quantidade por departamento na planilha tratada: mesmos itens da exportação
+// (sem excluídos, sem similares, já com as edições e regras aplicadas)
+function contagemTratada(base, finMap) {
+  const m = new Map();
+  base.forEach(b => {
+    if (b.status === "excluido") return;
+    const f = finMap.get(b.linha) || b;
+    if (f.status === "excluido" || f.status === "similar" || f.naoImpresso) return;
+    const k = chave(f.categoria);
+    m.set(k, (m.get(k) || 0) + 1);
+  });
+  return m;
+}
+
+// Decide se a linha entra no cartão. Similares nunca entram.
+function noCartao(r, useEdit) {
+  if (r.status === "ok") return !(r.tratamentoRegra === "incluir" && planilha.naoIncluir.has(r.linha));
+  if (r.status === "alerta") return !planilha.naoIncluir.has(r.linha);
+  if (r.status === "erro" || r.status === "fora") return useEdit && podeIncluir(r);
+  return false;
+}
+
+function montarCartao(r) {
+  return {
+    linha: r.linha,
+    loja: r.loja,
+    ordem: 0,
+    codigo: r.seq,
+    nomeOriginal: r.principal,
+    secOriginal: r.secundaria,
+    produto: abreviar(r.principal.toUpperCase()),
+    descricao: abreviar(r.secundaria).toUpperCase(),
+    unidade: r.unidade,
+    precoNum: r.preco,
+    preco: formatarPreco(r.preco)
+  };
+}
+
+function situacaoDe(x) {
+  const f = x.f;
+  const no = noCartao(x.r, x.useEdit);
+  const ed = planilha.edits.get(f.linha);
+  let s;
+  if (f.tratamentoRegra === "incluir") s = "OK (regra salva: incluir)";
+  else if (f.status === "ok") s = f.validado ? "OK (confirmado pelo usuário)" : "OK";
+  else if (f.status === "alerta") s = "ALERTA: " + f.alertas.join("; ");
+  else if (f.status === "fora") s = "FORA (regra salva: deixar fora) - " + (f.errosOrig || []).join("; ");
+  else s = "Atenção: " + f.motivos.join("; ");
+  if (ed) s = "EDITADO - " + s;
+  if (f.similares && f.similares.length) s += ` - representa ${f.similares.length} similar(es): linhas ${f.similares.map(z => z.linha).join(", ")}`;
+  return s + (no ? " - no cartaz" : " - fora do cartaz");
+}
+
+// ===== ORDEM DA PLANILHA EXPORTADA =====
+// Retorna [grupo, subordem, posição]. Grupo 0 = prioridade inicial, 1 = demais, 2 = final.
+function chaveOrdemExport(categoria, marcados, posDepto) {
+  const k = chave(categoria);
+  const ini = PRIORIDADE_INICIO.indexOf(k);
+  if (ini >= 0) return [0, ini, 0];
+  const fim = PRIORIDADE_FIM.indexOf(k);
+  if (fim >= 0) return [2, fim, 0];
+  const sub = (!marcados || marcados.has(k)) ? 0 : 1;
+  const pos = posDepto.has(k) ? posDepto.get(k) : 9999;
+  return [1, sub, pos];
+}
+function compararOrdemExport(a, b, marcados, posDepto) {
+  const ka = chaveOrdemExport(a.f.categoria, marcados, posDepto);
+  const kb = chaveOrdemExport(b.f.categoria, marcados, posDepto);
+  for (let i = 0; i < 3; i++) if (ka[i] !== kb[i]) return ka[i] - kb[i];
+  return chave(a.f.principal).localeCompare(chave(b.f.principal), "pt-BR");
+}
+
+// Ordena a lista de departamentos (caixa 3) pela mesma regra da planilha exportada.
+// Marcar ou desmarcar não reordena a lista: por isso não há "marcados" aqui.
+function ordenarDepartamentos(lista, posDepto) {
+  return [...lista].sort((a, b) => {
+    const ka = chaveOrdemExport(a, null, posDepto);
+    const kb = chaveOrdemExport(b, null, posDepto);
+    for (let i = 0; i < 3; i++) if (ka[i] !== kb[i]) return ka[i] - kb[i];
+    return 0;
+  });
+}
+
+// ===== EXPORTAÇÕES DA PLANILHA =====
+// Colunas da planilha final: CLUSTER/LOJA e SITUACAO não aparecem na tabela (cluster fica na linha 1).
+const CABECALHO_EXPORT = ["CODIGO", "DESCRICAO", "DESCRICAO_SECUNDARIA", "TIPO_EMBALAGEM", "CATEGORIA", "PRECO_PROMOCIONAL"];
+
+function precoTxtExport(v) {
+  return typeof v === "number" ? formatarPreco(v) : String(v ?? "");
+}
+
+// Excel com cores: o SheetJS gratuito não grava cor de célula em .xlsx.
+// Por isso o arquivo é uma tabela HTML com extensão .xls, que o Excel abre com as cores.
+function baixarPlanilha(res, nomeArquivo) {
+  const linhasHtml = res.exportar.map(c => {
+    const valores = [c.codigo, c.nomeOriginal, c.secOriginal, c.unidade, c.categoria, precoTxtExport(c.precoExp)];
+    const cor = c.cor === "erro" ? "#B91C1C" : c.cor === "alerta" ? "#B45309" : "#111827";
+    return `<tr>${valores.map(v => `<td style="background:${c.corDepto};color:${cor};font-size:11pt;height:22px" bgcolor="${c.corDepto}">${esc(v)}</td>`).join("")}</tr>`;
+  }).join("");
+  const html = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel">
+<head><meta charset="utf-8"><!--[if gte mso 9]><xml><x:ExcelWorkbook><x:ExcelWorksheets><x:ExcelWorksheet><x:Name>Planilha1</x:Name><x:WorksheetOptions><x:DisplayGridlines/></x:WorksheetOptions></x:ExcelWorksheet></x:ExcelWorksheets></x:ExcelWorkbook></xml><![endif]--></head>
+<body><table border="1" style="border-collapse:collapse;font-family:Arial">
+<tr><td colspan="${CABECALHO_EXPORT.length}" style="font-size:14pt;font-weight:bold;border:none;height:28px">${esc(nomeArquivo)}</td></tr>
+<tr><td colspan="${CABECALHO_EXPORT.length}" style="font-size:12pt;font-weight:bold;border:none;height:24px">CLUSTER/LOJA: ${esc(res.clusterTxt)}</td></tr>
+<tr>${CABECALHO_EXPORT.map(h => `<th style="background:#E5E7EB;font-weight:bold;font-size:11pt;height:24px">${esc(h)}</th>`).join("")}</tr>
+${linhasHtml}
+</table></body></html>`;
+  const blob = new Blob(["\ufeff", html], { type: "application/vnd.ms-excel;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `${nomeArquivo}.xls`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+// PDF: nome do encarte e cluster no topo; cabeçalho da tabela só na primeira página; as demais são continuação
+function baixarPlanilhaPdf(res, nomeArquivo) {
+  if (!window.jspdf) {
+    mostrarPopup("vermelho", "A biblioteca de PDF não carregou. Verifique a conexão e recarregue a página.");
+    return;
+  }
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
+  const MARGEM = 8, LARGURA_UTIL = 210 - 2 * MARGEM;
+  const LIMITE_INFERIOR = 297 - MARGEM;
+  const Y_TABELA = MARGEM + 16;                 // início da tabela (depois do título e do cluster)
+  const AREA_PRIMEIRA = LIMITE_INFERIOR - Y_TABELA;
+  const PAD = 1, FONTE_MAX = 9.5, FONTE_MIN = 6.5, PASSO = 0.25;
+
+  const colunas = [
+    { titulo: "CODIGO", peso: 10, valor: c => c.codigo },
+    { titulo: "DESCRICAO", peso: 27, valor: c => c.nomeOriginal },
+    { titulo: "DESCRICAO_SECUNDARIA", peso: 22, valor: c => c.secOriginal },
+    { titulo: "TIPO_EMBALAGEM", peso: 11, valor: c => c.unidade },
+    { titulo: "CATEGORIA", peso: 18, valor: c => c.categoria },
+    { titulo: "PRECO_PROMOCIONAL", peso: 12, valor: c => precoTxtExport(c.precoExp) }
+  ].map(col => ({ ...col, largura: LARGURA_UTIL * col.peso / 100 }));
+
+  const altLinha = f => f * 0.3528 * 1.25;
+  function quebrar(texto, col, f, estilo) {
+    doc.setFont("helvetica", estilo);
+    doc.setFontSize(f);
+    return doc.splitTextToSize(String(texto ?? ""), col.largura - 2 * PAD);
+  }
+  function medir(f) {
+    const cabLinhas = colunas.map(col => quebrar(col.titulo, col, f, "bold"));
+    const altCab = Math.max(...cabLinhas.map(l => l.length)) * altLinha(f) + 2 * PAD;
+    const linhas = res.exportar.map(c => {
+      const celulas = colunas.map(col => quebrar(col.valor(c), col, f, "normal"));
+      return { celulas, cor: c.cor, corDepto: hexParaRgb(c.corDepto), altura: Math.max(...celulas.map(l => l.length)) * altLinha(f) + 2 * PAD };
+    });
+    return { cabLinhas, altCab, linhas, total: altCab + linhas.reduce((s, l) => s + l.altura, 0) };
+  }
+
+  let f = FONTE_MAX;
+  let medida = medir(f);
+  while (f > FONTE_MIN && medida.total > AREA_PRIMEIRA) { f = Math.max(FONTE_MIN, f - PASSO); medida = medir(f); }
+
+  // Topo: nome do encarte e cluster/loja
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(13);
+  doc.setTextColor(0, 0, 0);
+  doc.text(nomeArquivo, MARGEM, MARGEM + 5);
+  doc.setFontSize(10);
+  doc.text(`CLUSTER/LOJA: ${res.clusterTxt}`, MARGEM, MARGEM + 11);
+  let y = Y_TABELA;
+
+  function desenharCabecalho() {
+    let x = MARGEM;
+    colunas.forEach((col, i) => {
+      // Cor de preenchimento definida em cada célula: a cor do texto também é a cor de preenchimento no PDF
+      doc.setFillColor(229, 231, 235);
+      doc.rect(x, y, col.largura, medida.altCab, "FD");
+      doc.setTextColor(0, 0, 0);
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(f);
+      const base = y + PAD + f * 0.3528 * 0.85;
+      medida.cabLinhas[i].forEach((linha, j) => doc.text(linha, x + PAD, base + j * altLinha(f)));
+      x += col.largura;
+    });
+    y += medida.altCab;
+  }
+
+  desenharCabecalho();
+  medida.linhas.forEach(linha => {
+    if (y + linha.altura > LIMITE_INFERIOR) {
+      doc.addPage();
+      y = MARGEM; // páginas seguintes: continuação, sem repetir o cabeçalho
+    }
+    doc.setFillColor(...linha.corDepto);
+    doc.rect(MARGEM, y, LARGURA_UTIL, linha.altura, "F");
+    if (linha.cor === "erro") doc.setTextColor(180, 0, 0);
+    else if (linha.cor === "alerta") doc.setTextColor(180, 90, 0);
+    else doc.setTextColor(0, 0, 0);
+    let x = MARGEM;
+    colunas.forEach((col, i) => {
+      doc.rect(x, y, col.largura, linha.altura);
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(f);
+      const base = y + PAD + f * 0.3528 * 0.85;
+      linha.celulas[i].forEach((t, j) => doc.text(t, x + PAD, base + j * altLinha(f)));
+      x += col.largura;
+    });
+    y += linha.altura;
+  });
+  doc.setTextColor(0, 0, 0);
+  doc.save(`${nomeArquivo}.pdf`);
+}
+
+// ===== INTERFACE =====
+let planilha = null;
+let lojaDetectada = "";
+let ultimo = null;
+let resultadoAtual = null;
+let estadoDep = { loja: null, lista: [], contagem: { bruta: new Map(), tratada: new Map() }, marcados: new Set(), aviso: "Adicione a planilha." };
+
+function definirEstadoCaixaPlanilha(estado) {
+  const caixa = $("caixa-planilha");
+  caixa.classList.remove("aceita", "recusada");
+  if (estado) caixa.classList.add(estado);
+}
+function fecharMenuPlanilha() { $("menu-planilha").classList.remove("aberto"); }
+
+function atualizarCaixaPlanilha() {
+  const caixa = $("caixa-planilha");
+  if (planilha) {
+    caixa.innerHTML = `<span id="nome-planilha">${esc(planilha.nome)}</span>`;
+    $("menu-nome").textContent = planilha.nome;
+    definirEstadoCaixaPlanilha(planilha.recusada ? "recusada" : "aceita");
+  } else {
+    caixa.innerHTML = `Adicionar planilha`;
+    $("menu-nome").textContent = "";
+    fecharMenuPlanilha();
+    definirEstadoCaixaPlanilha(null);
+  }
+}
+
+function preencherLojas(lojas, selecionada) {
+  const sel = $("loja");
+  sel.innerHTML = "";
+  if (!lojas.length) {
+    sel.add(new Option(planilha ? "Planilha sem opções" : "Adicione a planilha", ""));
+    sel.disabled = true;
+    sel.value = "";
+    return;
+  }
+  sel.disabled = false;
+  sel.add(new Option("— escolher —", ""));
+  lojas.forEach(l => sel.add(new Option(l === SEM_LOJA ? "Todos os itens (sem cluster/loja)" : l, l)));
+  if (lojas.length === 1 && lojas[0] !== SEM_LOJA) selecionada = lojas[0];
+  sel.value = lojas.includes(selecionada) ? selecionada : "";
+}
+
+function desenharCaixaDep() {
+  const n = estadoDep.lista.length, m = estadoDep.marcados.size;
+  const cx = $("cx-dep");
+  cx.textContent = n
+    ? (m === n ? `Todos (${n})` : m === 0 ? "Nenhum marcado" : `${m} de ${n}`)
+    : estadoDep.aviso;
+  cx.classList.toggle("desativada", !n);
+  cx.classList.toggle("vazia", n > 0 && m === 0);
+}
+
+function sincronizarDepartamentos(lista, loja, contagem) {
+  const chaves = lista.map(chave);
+  if (estadoDep.loja !== loja) {
+    estadoDep = { loja, lista, contagem, marcados: new Set(chaves), aviso: "" };
+    return;
+  }
+  const antigos = new Set(estadoDep.lista.map(chave));
+  const marcados = new Set([...estadoDep.marcados].filter(k => chaves.includes(k)));
+  chaves.forEach(k => { if (!antigos.has(k)) marcados.add(k); });
+  estadoDep = { loja, lista, contagem, marcados, aviso: "" };
+}
+
+function limparDepartamentos(aviso) {
+  estadoDep = { loja: null, lista: [], contagem: { bruta: new Map(), tratada: new Map() }, marcados: new Set(), aviso };
+  desenharCaixaDep();
+}
+
+function sincronizarBandeira() {
+  const loja = $("loja").value;
+  if (loja === lojaDetectada) return;
+  lojaDetectada = loja;
+  if (!loja) $("bandeira").value = "";
+  else if (loja !== SEM_LOJA) $("bandeira").value = detectarBandeira(loja);
+}
+
+function atualizarTemas(preservar = false) {
+  const sel = $("tema");
+  const anterior = sel.value;
+  const visiveis = temasVisiveis($("bandeira").value);
+  sel.innerHTML = "";
+  sel.add(new Option("— escolher —", ""));
+  visiveis.forEach(t => sel.add(new Option(t.nome, t.slug)));
+  sel.value = preservar && visiveis.some(t => t.slug === anterior) ? anterior : "";
+}
+function atualizarBandeiras() {
+  const sel = $("bandeira");
+  sel.innerHTML = "";
+  sel.add(new Option("— escolher —", ""));
+  CONFIG.bandeiras.forEach(b => sel.add(new Option(nomeExibicao(b), b)));
+  sel.value = "";
+}
+function atualizarFormatos() {
+  const sel = $("formato");
+  sel.innerHTML = "";
+  Object.keys(FORMATOS).forEach(codigo => sel.add(new Option(FORMATOS[codigo].nome, codigo)));
+  sel.value = FORMATO_PADRAO;
+}
+
+function removerPlanilha() {
+  planilha = null;
+  validadeManual = null;
+  lojaDetectada = "";
+  pendenciasAtuais = [];
+  itensAtuais = [];
+  preencherLojas([], "");
+  limparDepartamentos("Adicione a planilha.");
+  atualizarCaixaPlanilha();
+  mostrarPopup("azul", "Planilha removida.");
+  renderizar(false);
+}
+
+function reiniciarTela() {
+  planilha = null;
+  validadeManual = null;
+  lojaDetectada = "";
+  pendenciasAtuais = [];
+  itensAtuais = [];
+  atualizarTemas();
+  atualizarBandeiras();
+  atualizarFormatos();
+  preencherLojas([], "");
+  limparDepartamentos("Adicione a planilha.");
+  atualizarCaixaPlanilha();
+  renderizar(false);
+}
+
+// ===== TELAS DA CONSULTA DE PREÇO (imagens) =====
+let tesseractWorker = null;
+
+// Lê o texto de uma tela da consulta e devolve os dados do produto (ou null se não achar código e preço)
+function lerTela(texto) {
+  const linhas = texto.split(/\r?\n/).map(l => l.replace(/\s+/g, " ").trim()).filter(Boolean);
+  const iCod = linhas.findIndex(l => /c[oó]d\.?\s*red/i.test(l));
+  if (iCod < 0) return null;
+  const codigo = (linhas.slice(iCod + 1, iCod + 4).join(" ").match(/\b(\d{3,7})\b/) || [])[1];
+  if (!codigo) return null;
+
+  // Loja: o cabeçalho da tela ("552 MIX ANTONIO BEZERRA"); o OCR às vezes junta lixo nas bordas
+  let loja = "";
+  for (const l of linhas) {
+    const m = l.match(/(\d{2,4}\s+MIX\s+[A-ZÀ-Ú ]+?)(?:\s+[a-z]\b.*)?$/i);
+    if (m) { loja = m[1].toUpperCase().replace(/\s+/g, " ").trim(); break; }
+  }
+
+  // Nome: a linha de texto mais próxima acima de "Cód. reduzido" que tenha palavras de verdade
+  // (ignora lixo do OCR como "CH" ou "5=" vindo da imagem do produto)
+  const ehNome = l => {
+    const letras = (l.match(/[A-Za-zÀ-ú]/g) || []).length;
+    return l.length >= 6 && letras >= 5 && /\s/.test(l) && !/mix|pre[cç]o|estoque|r\$/i.test(l);
+  };
+  const nomeLinhas = [];
+  for (let i = iCod - 1; i >= 0; i--) {
+    if (/\bmix\b|pre[cç]o|estoque/i.test(linhas[i])) break;
+    if (ehNome(linhas[i])) nomeLinhas.unshift(linhas[i]);
+    else if (nomeLinhas.length) break;
+    if (nomeLinhas.length >= 2) break;
+  }
+  const nome = nomeLinhas.join(" ").toUpperCase().replace(/\s+/g, " ").trim();
+  if (!nome) return null;
+
+  // Preço: o primeiro valor depois do rótulo VAREJO (o preço do cartaz é sempre o varejo)
+  const iVar = linhas.findIndex(l => /varejo/i.test(l));
+  if (iVar < 0) return null;
+  const preco = (linhas.slice(iVar, iVar + 4).join(" ").match(/\b\d{1,3}(?:\.\d{3})*,\d{2}\b/) || [])[0];
+  if (!preco) return null;
+
+  // Departamento: "4 - Bebidas" vira "Bebidas"
+  let departamento = "";
+  const iDep = linhas.findIndex(l => /departamento/i.test(l));
+  if (iDep >= 0) {
+    for (const l of [linhas[iDep], linhas[iDep + 1] || ""]) {
+      const m = l.match(/\d+\s*-\s*(.+)$/);
+      if (m) { departamento = m[1].trim(); break; }
+    }
+  }
+
+  // Nome separado em descrição (produto + marca) e secundária (o restante)
+  const sep = separarDescricao(nome);
+  return {
+    codigo, nome, loja, preco, departamento,
+    principal: sep ? sep.principal : nome,
+    secundaria: sep ? sep.secundaria : ""
+  };
+}
+
+// Passa o OCR em cada tela; devolve as telas lidas e os nomes das que não puderam ser lidas
+async function lerTelas(files) {
+  const lidas = [], falhas = [];
+  if (typeof Tesseract === "undefined") throw new Error("sem-biblioteca");
+  if (!tesseractWorker) {
+    try { tesseractWorker = await Tesseract.createWorker("por"); }
+    catch (e) { console.error("OCR: não carregou o idioma", e); throw new Error("sem-idioma"); }
+  }
+  for (let i = 0; i < files.length; i++) {
+    mostrarProgresso(`Lendo tela ${i + 1} de ${files.length}...`, (i / files.length) * 100);
+    try {
+      const { data } = await tesseractWorker.recognize(files[i]);
+      const t = lerTela(data.text);
+      if (t) lidas.push(t); else falhas.push(files[i].name);
+    } catch (e) { falhas.push(files[i].name); }
+  }
+  return { lidas, falhas };
+}
+
+// Tela de conferência: o usuário vê e corrige os dados antes de usar
+function conferirTelas(lista) {
+  return new Promise(resolve => {
+    const campos = [["codigo", "Código"], ["principal", "Descrição"], ["secundaria", "Secundária"], ["preco", "Preço (varejo)"], ["departamento", "Departamento"]];
+    $("modal-titulo").textContent = `Conferir ${lista.length} ${lista.length === 1 ? "produto lido" : "produtos lidos"} das telas`;
+    const corpo = $("modal-corpo");
+    corpo.innerHTML = `<div class="tbl-wrap"><table style="width:100%;border-collapse:collapse;font-size:13px">
+      <thead><tr>${campos.map(c => `<th style="text-align:left;padding:6px">${c[1]}</th>`).join("")}</tr></thead>
+      <tbody>${lista.map((t, i) => `<tr>${campos.map(([k]) => `<td style="padding:4px"><input data-i="${i}" data-k="${k}" value="${esc(t[k])}" style="width:100%;box-sizing:border-box"></td>`).join("")}</tr>`).join("")}</tbody>
+    </table></div>`;
+    $("modal-rodape").innerHTML = `<button type="button" class="secundario" id="telas-cancelar">Cancelar</button><button type="button" id="telas-usar">Usar estas linhas</button>`;
+    $("modal-rodape").style.display = "flex";
+    abrirModal("xl");
+    $("telas-cancelar").onclick = () => { fecharModal(); resolve(null); };
+    $("telas-usar").onclick = () => {
+      corpo.querySelectorAll("input[data-i]").forEach(inp => { lista[inp.dataset.i][inp.dataset.k] = inp.value.trim(); });
+      fecharModal();
+      resolve(lista);
+    };
+  });
+}
+
+// Fluxo das telas: lê, confere, monta a planilha e segue o mesmo caminho de uma planilha normal
+async function carregarTelas(files) {
+  validadeManual = null;
+  mostrarProgresso("Lendo as telas...", 0);
+  $("overlay-pdf").classList.add("visivel");
+  let resultado;
+  try { resultado = await lerTelas(files); }
+  catch (e) {
+    ocultarProgresso();
+    console.error("OCR:", e);
+    const motivo = e.message === "sem-biblioteca" ? "A leitura de imagens não carregou. Verifique a internet e recarregue a página."
+      : e.message === "sem-idioma" ? "Não consegui baixar o idioma da leitura. Verifique a internet e tente de novo."
+      : "Não consegui ler as telas. Tente de novo.";
+    mostrarPopup("vermelho", motivo);
+    return;
+  }
+  ocultarProgresso();
+  const vistos = new Set();
+  const lista = resultado.lidas.filter(t => { if (vistos.has(t.codigo)) return false; vistos.add(t.codigo); return true; });
+  if (!lista.length) { mostrarPopup("vermelho", "Não consegui achar produtos nas telas enviadas."); return; }
+  if (resultado.falhas.length) mostrarPopup("vermelho", `${resultado.falhas.length} tela(s) não puderam ser lidas. Confira as que faltaram.`);
+  const conferida = await conferirTelas(lista);
+  if (!conferida) return;
+  const cabecalho = ["SEQPRODUTO", "DESCRICAO", "DESCRICAO_SECUNDARIA", "TIPO_EMBALAGEM", "CATEGORIA", "PRECO_PROMOCIONAL", "CLUSTER/LOJA"];
+  const ws = XLSX.utils.aoa_to_sheet([cabecalho, ...conferida.map(t => [t.codigo, t.principal, t.secundaria, "CADA", t.departamento, t.preco, t.loja])]);
+  await carregarPlanilha(null, { nome: "Telas consultadas", wb: { SheetNames: ["Telas"], Sheets: { Telas: ws } } });
+}
+
+async function carregarPlanilha(file, pronto = null) {
+  if (!pronto && !/\.xlsx$/i.test(file.name)) {
+    mostrarPopup("vermelho", "Este arquivo não é uma planilha .xlsx. Escolha outro arquivo.");
+    return;
+  }
+  validadeManual = null;
+  planilha = { file: pronto ? null : file, nome: pronto ? pronto.nome : file.name, cache: null, recusada: false, naoIncluir: new Set(), edits: new Map(), wbPronto: pronto ? pronto.wb : null };
+  lojaDetectada = "";
+  atualizarCaixaPlanilha();
+  ocultarProgresso();
+  try { await lerPlanilha(planilha); }
+  catch (e) {
+    planilha.cache = null;
+    planilha.recusada = true;
+    atualizarCaixaPlanilha();
+    mostrarPopup("vermelho", "Não consegui ler esta planilha. Confira se o arquivo não está danificado.");
+    renderizar(false);
+    return;
+  }
+  // Tema identificado pelo nome da planilha (como a data); se não houver, usa Super Oferta.
+  // Não troca um tema já escolhido.
+  if (!$("tema").value) $("tema").value = planilha.cache.tema || "super-oferta";
+  renderizar(true);
+  // Com mais de um cluster/loja, a escolha abre sozinha e é obrigatória
+  const selLoja = $("loja");
+  // Espera 1 s antes de abrir, para o clique de envio da planilha não cair nesta caixa
+  const planilhaEnviada = planilha;
+  setTimeout(() => {
+    if (planilha !== planilhaEnviada) return;
+    // Só um cluster/loja (escolhido sozinho) ou planilha sem cluster/loja ("Todos os itens"):
+    // não há o que escolher nessa caixa, então abre direto o tema
+    if (!selLoja.disabled && selLoja.options.length === 2) {
+      if (!selLoja.value) selLoja.value = SEM_LOJA;
+      sincronizarBandeira();
+      renderizar(false);
+      // Um só cluster/loja: se o tema foi identificado pelo nome da planilha, abre Bandeira; senão, abre Tema
+      if (selLoja.value !== SEM_LOJA && planilha.cache && planilha.cache.tema) {
+        if (!$("bandeira").disabled) abrirModalSelect("bandeira", "Bandeira");
+      } else if (!$("tema").disabled) {
+        abrirModalSelect("tema", "Tema");
+      }
+      return;
+    }
+    if (!selLoja.disabled && !selLoja.value && selLoja.options.length > 2) {
+      travaLoja = true;
+      abrirModalSelect("loja", "Cluster/Loja");
+    }
+  }, 1000);
+}
+
+function mostrarSelecao(cache, faltando, sugestoes = {}) {
+  const escolha = cache.escolha;
+  msg(`Aba <b>${esc(escolha.aba)}</b>: confira as colunas sugeridas pelo conteúdo (já marcadas) e clique em "Usar estas colunas".`);
+  const opcoes = escolha.cab.map((h, j) => ({ h, j })).filter(o => o.h !== "");
+  const sel = $("selecao");
+  sel.innerHTML = `
+    <div class="linha">
+      ${faltando.map(c => `
+        <label>${esc(c.nome)}
+          <select data-campo="${c.id}">
+            <option value="">— escolher —</option>
+            ${opcoes.map(o => `<option value="${o.j}" ${sugestoes[c.id] === o.j ? "selected" : ""}>${esc(o.h)}</option>`).join("")}
+          </select>
+        </label>`).join("")}
+    </div>
+    <p><button id="usarColunas">Usar estas colunas</button></p>`;
+  sel.style.display = "block";
+  $("usarColunas").onclick = () => {
+    let ok = true;
+    sel.querySelectorAll("select[data-campo]").forEach(s => {
+      if (s.value === "") ok = false;
+      else cache.escolhas[s.dataset.campo] = Number(s.value);
+    });
+    if (!ok) return mostrarPopup("vermelho", "Escolha uma coluna para cada campo.");
+    renderizar(true);
+  };
+}
+
+function montarAcoes() {
+  if (!ultimo) { $("acoes").innerHTML = ""; return; }
+  const { res, nomeArquivo } = ultimo;
+  const aviso = testeiraOk ? "" : `<p id="aviso-pdf">Sem a arte deste formato não dá para gerar o cartaz.</p>`;
+  const podeCartaz = testeiraOk && res.cartoes.length > 0;
+  $("acoes").innerHTML = `
+    ${aviso}
+    <button id="baixarPdf" class="btn-acao" ${podeCartaz ? "" : "disabled"}>Gerar cartaz</button>
+    <div class="btn-download-wrap">
+      <button id="btnDownload" class="btn-acao" type="button">Baixar planilha tratada</button>
+    </div>`;
+  if (podeCartaz) $("baixarPdf").onclick = () => baixarPdf(res.cartoes, nomeArquivo, $("baixarPdf"));
+  $("btnDownload").onclick = () => abrirModalDownload(res, nomeArquivo);
+}
+
+// Caixa no meio da tela com as opções de download da planilha tratada
+function abrirModalDownload(res, nomeArquivo) {
+  modoLista = false;
+  $("modal-titulo").textContent = "Baixar planilha tratada";
+  $("modal-rodape").style.display = "none";
+  $("modal-rodape").innerHTML = "";
+  const corpo = $("modal-corpo");
+  corpo.innerHTML = "";
+  const excel = document.createElement("button");
+  excel.type = "button";
+  excel.className = "modal-item";
+  excel.textContent = "Excel";
+  excel.onclick = () => { fecharModal(); baixarPlanilha(res, nomeArquivo); };
+  const pdf = document.createElement("button");
+  pdf.type = "button";
+  pdf.className = "modal-item";
+  pdf.textContent = "PDF";
+  pdf.onclick = () => { fecharModal(); baixarPlanilhaPdf(res, nomeArquivo); };
+  corpo.appendChild(excel);
+  corpo.appendChild(pdf);
+  abrirModal("auto");
+}
+
+function renderizar(comPopup = false) {
+  atualizarTemas(true);
+  atualizarCaixasSelect();
+  $("selecao").style.display = "none";
+  $("selecao").innerHTML = "";
+  $("erros").innerHTML = "";
+  $("acoes").innerHTML = "";
+  $("mensagem").innerHTML = "";
+  ultimo = null;
+  resultadoAtual = null;
+  pendenciasAtuais = [];
+  itensAtuais = [];
+  validadeAtual = validadeManual !== null ? validadeManual : (planilha && planilha.cache ? (planilha.cache.validade || "") : "");
+
+  if (!planilha) {
+    preencherLojas([], "");
+    sincronizarBandeira();
+    limparDepartamentos("Adicione a planilha.");
+    atualizarCaixaPlanilha();
+    msg("Adicione a planilha na caixa 1 para ver os clusters/lojas disponíveis.");
+    desenharPrevia();
+    return;
+  }
+  if (!planilha.cache) {
+    planilha.recusada = true;
+    preencherLojas([], "");
+    sincronizarBandeira();
+    limparDepartamentos("Adicione a planilha.");
+    atualizarCaixaPlanilha();
+    msg("Não consegui ler esta planilha.");
+    desenharPrevia();
+    return;
+  }
+
+  const cache = planilha.cache;
+  const escolha = cache.escolha;
+  const recusar = motivo => {
+    planilha.recusada = true;
+    atualizarCaixaPlanilha();
+    if (comPopup) mostrarPopup("vermelho", motivo);
+    desenharPrevia();
+  };
+
+  if (!escolha) {
+    preencherLojas([], "");
+    sincronizarBandeira();
+    limparDepartamentos("Adicione a planilha.");
+    recusar("Não encontrei uma tabela com colunas reconhecíveis nas primeiras 30 linhas. Confira se é a planilha certa.");
+    return;
+  }
+
+  const colunas = { ...escolha.colunas, ...cache.escolhas };
+  const sugestoes = inferirColunas(escolha, colunas);
+  const faltando = CAMPOS.filter(c => c.obrig && colunas[c.id] === undefined);
+  if (faltando.length) {
+    preencherLojas([], "");
+    sincronizarBandeira();
+    limparDepartamentos("Adicione a planilha.");
+    recusar("Faltam colunas obrigatórias nesta planilha. Confira as colunas sugeridas na área da prévia.");
+    mostrarSelecao(cache, faltando, sugestoes);
+    return;
+  }
+
+  const inferidas = [];
+  CAMPOS.forEach(c => {
+    if (colunas[c.id] === undefined && sugestoes[c.id] !== undefined) {
+      colunas[c.id] = sugestoes[c.id];
+      inferidas.push(`${c.nome.split(" (")[0]} (coluna ${escolha.cab[sugestoes[c.id]]})`);
+    }
+  });
+  cache.inferidas = inferidas;
+  cache.usadas = CAMPOS.filter(c => colunas[c.id] !== undefined)
+    .map(c => `${c.nome.split(" (")[0]} = ${escolha.cab[colunas[c.id]]}`);
+
+  planilha.recusada = false;
+
+  const lojas = colunas.loja !== undefined ? lojasDaPlanilha(escolha, colunas) : [SEM_LOJA];
+  if (!lojas.length) {
+    preencherLojas([SEM_LOJA], "");
+    sincronizarBandeira();
+    atualizarCaixaPlanilha();
+    msg("A coluna de cluster/loja está vazia nesta planilha. Escolha \"Todos os itens\" na caixa 2 para continuar.");
+  } else {
+    preencherLojas(lojas, $("loja").value);
+    sincronizarBandeira();
+    atualizarCaixaPlanilha();
+  }
+
+  const loja = $("loja").value;
+  if (!loja) {
+    limparDepartamentos("Escolha o cluster/loja.");
+    msg("Escolha o cluster/loja na caixa 2.");
+    atualizarAviso();
+    desenharPrevia();
+    return;
+  }
+
+  // Uma passada com dados originais e uma com edições. Cada linha vira um único item.
+  const base = validarLinhas(escolha, colunas, loja, false);
+  const fin = validarLinhas(escolha, colunas, loja, true);
+  const finMap = new Map(fin.map(r => [r.linha, r]));
+
+  // Ordem dos departamentos: a mesma da planilha exportada (início, demais na ordem da planilha, fim)
+  const temColunaDep = colunas.categoria !== undefined;
+  const listaDepPlanilha = temColunaDep ? listaCategorias(base) : [];
+  const posDepto = new Map(listaDepPlanilha.map((c, i) => [chave(c), i]));
+  const listaDep = ordenarDepartamentos(listaDepPlanilha, posDepto);
+  if (listaDep.length) {
+    sincronizarDepartamentos(listaDep, loja, { bruta: contagemBruta(base), tratada: contagemTratada(base, finMap) });
+    desenharCaixaDep();
+  } else {
+    limparDepartamentos(temColunaDep ? "Nenhum departamento nesta loja." : "Esta planilha não tem a coluna CATEGORIA.");
+  }
+
+  const marcados = temColunaDep && estadoDep.lista.length ? estadoDep.marcados : null;
+  const inDep = c => !marcados || marcados.has(chave(c));
+
+  // Todos os itens da loja, sem excluídos e sem similares (independente dos departamentos marcados)
+  const itensLoja = base
+    .filter(b => b.status !== "excluido")
+    .map(b => {
+      const e = planilha.edits.get(b.linha);
+      const useEdit = !!e && e.incluirCartaz === true;
+      const f = finMap.get(b.linha) || b;
+      return { b, f, useEdit, r: useEdit ? f : b };
+    })
+    .filter(x => x.f.status !== "excluido" && x.f.status !== "similar");
+
+  // Itens que entram no cartão: só os departamentos marcados
+  const itens = itensLoja.filter(x => inDep(x.f.categoria) && !x.f.naoImpresso);
+  itensDepartamento = [...itens].sort((a, b) => compararOrdemExport(a, b, marcados, posDepto));
+  const itensLojaOrd = [...itensLoja].sort((a, b) => compararOrdemExport(a, b, marcados, posDepto));
+
+  itensAtuais = itensLojaOrd;
+  pendenciasAtuais = itensLoja.filter(x => x.f.status === "erro" || x.f.status === "alerta");
+  atualizarAviso();
+
+  // Cartão: uma linha por código e loja
+  const cartaoBruto = itens.filter(x => x.r.status !== "excluido" && noCartao(x.r, x.useEdit));
+  const vistosCartao = new Set();
+  let duplicadosRemovidos = 0;
+  const cartaoRegs = cartaoBruto.filter(x => {
+    const k = `${x.r.seq}|${chave(x.r.loja)}`;
+    if (vistosCartao.has(k)) { duplicadosRemovidos++; return false; }
+    vistosCartao.add(k);
+    return true;
+  });
+
+  // Prévia segue a mesma ordem da planilha exportada
+  const cartoes = [...cartaoRegs]
+    .sort((a, b) => compararOrdemExport(a, b, marcados, posDepto))
+    .map(x => montarCartao(x.r));
+
+  // Exportação: todos os itens da loja (sem similares), agrupados por departamento, com cor por departamento
+  const exportar = itensLojaOrd.filter(x => !x.f.naoImpresso).map(x => ({
+    loja: x.f.loja,
+    codigo: x.f.seq,
+    nomeOriginal: x.f.principal,
+    secOriginal: x.f.secundaria,
+    unidade: x.f.unidade,
+    categoria: x.f.categoria,
+    precoExp: isNaN(x.f.preco) ? String(x.f.precoBruto ?? "") : x.f.preco,
+    situacao: situacaoDe(x),
+    cor: x.f.status === "erro" ? "erro" : x.f.status === "alerta" ? "alerta" : "ok",
+    corDepto: corDepto(x.f.categoria)
+  }));
+
+  const excluidos = base.filter(b => b.status === "excluido").length;
+  const similares = base.filter(b => b.status === "similar").length;
+  const clusterTxt = loja === SEM_LOJA ? "Todos os itens" : loja;
+  const res = { cartoes, exportar, excluidos, similares, duplicadosRemovidos, linhasDaCombinacao: base.length, clusterTxt };
+  resultadoAtual = res;
+
+  if (comPopup) {
+    const atencao = pendenciasAtuais.filter(x => x.f.status === "erro").length;
+    const alertas = pendenciasAtuais.length - atencao;
+    const linhaInferidas = cache.inferidas && cache.inferidas.length
+      ? `<br>Identificadas pelo conteúdo: ${esc(cache.inferidas.join("; "))}`
+      : "";
+    const linhaUsadas = cache.usadas && cache.usadas.length
+      ? `<br>Colunas usadas: ${esc(cache.usadas.join(" | "))}`
+      : "";
+    const linhaDup = duplicadosRemovidos
+      ? `<br><b>${duplicadosRemovidos} duplicado(s) removido(s) do cartaz</b>`
+      : "";
+    mostrarAceite("Planilha aceita");
+  }
+
+  if (!exportar.length) {
+    recusar("Nenhum item válido nesta planilha para este cluster/loja.");
+    return;
+  }
+
+  ultimo = { res, nomeArquivo: cache.nomeArquivo };
+
+  const semDepto = !!marcados && marcados.size === 0;
+  const bandeira = $("bandeira").value;
+  const slug = $("tema").value;
+  if (semDepto) {
+    msg("Marque ao menos um departamento na caixa 3 para gerar os cartazes. A planilha continua disponível para download.");
+  } else if (!bandeira || !slug) {
+    msg("Escolha a bandeira (caixa 4) e o tema (caixa 5) para gerar os cartazes.");
+  }
+  desenharPrevia();
+}
+
+// ----- Eventos -----
+$("caixa-planilha").onclick = () => {
+  if (!planilha) { $("arquivo").click(); return; }
+  $("menu-planilha").classList.toggle("aberto");
+};
+document.addEventListener("click", e => {
+  if (cliqueEmCaixaSobreposta) return;
+  if (!e.target.closest("#campo-planilha")) fecharMenuPlanilha();
+});
+$("trocar-planilha").onclick = () => { fecharMenuPlanilha(); $("arquivo").click(); };
+$("remover-planilha-btn").onclick = () => { fecharMenuPlanilha(); removerPlanilha(); };
+$("caixa-planilha").addEventListener("dragover", e => { e.preventDefault(); $("caixa-planilha").classList.add("arrastando"); });
+$("caixa-planilha").addEventListener("dragleave", () => $("caixa-planilha").classList.remove("arrastando"));
+$("caixa-planilha").addEventListener("drop", e => {
+  e.preventDefault();
+  $("caixa-planilha").classList.remove("arrastando");
+  const fs = [...e.dataTransfer.files];
+  if (!fs.length) return;
+  if (fs.every(f => /^image\//.test(f.type))) carregarTelas(fs);
+  else carregarPlanilha(fs[0]);
+});
+$("arquivo").onchange = () => {
+  const fs = [...$("arquivo").files];
+  $("arquivo").value = "";
+  if (!fs.length) return;
+  if (fs.every(f => /^image\//.test(f.type))) carregarTelas(fs);
+  else carregarPlanilha(fs[0]);
+};
+
+["loja", "bandeira", "tema", "formato"].forEach(id => {
+  const titulos = { loja: "Cluster/Loja", bandeira: "Bandeira", tema: "Tema", formato: "Formato" };
+  $("cx-" + id).onclick = () => abrirModalSelect(id, titulos[id]);
+});
+$("cx-dep").onclick = abrirModalDep;
+$("cx-validade").onclick = abrirModalValidade;
+$("btn-editar").onclick = () => { visaoEditor = "cartaz"; abrirVisualizacao(); };
+// Teste de desenvolvedor: baixa só a primeira folha da prévia, sem reiniciar a tela
+$("btn-folha-teste").onclick = () => {
+  if (!resultadoAtual || !ultimo) return;
+  const f = FORMATOS[$("formato").value || FORMATO_PADRAO];
+  const ini = previaPagina * f.porFolha;
+  baixarPdf(resultadoAtual.cartoes.slice(ini, ini + f.porFolha), ultimo.nomeArquivo + " - TESTE folha " + (previaPagina + 1), $("btn-folha-teste"), false);
+};
+
+["loja", "bandeira", "tema", "formato"].forEach(id => {
+  $(id).onchange = () => {
+    // Ao escolher o cluster/loja, a bandeira já é sugerida pelo nome dele
+    if (id === "loja") sincronizarBandeira();
+    renderizar(false);
+  };
+});
+
+atualizarTemas();
+atualizarBandeiras();
+atualizarFormatos();
+preencherLojas([], "");
+limparDepartamentos("Adicione a planilha.");
+atualizarCaixaPlanilha();
+atualizarListaTesteiras();
+renderizar(false);
+carregarFontes().then(() => renderizar(false));
+
+</script>
+<div id="popup-aceite" role="status"><span id="popup-aceite-ico">✔</span><span id="popup-aceite-txt"></span></div>
+</body>
+</html>
